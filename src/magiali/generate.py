@@ -63,13 +63,19 @@ def cmd_contrast(a):
     scn = [dict(s, scenario_id="C-" + s["scenario_id"]) for s in sample_dataset(120, 0, seed=a.seed + 1000)
            if s["label"]["verdict"] not in ("REFER", "MISSING_INFO")]
     rng.shuffle(scn)
-    pairs = []
+    # Only fact sets that never occur in the main set: otherwise the split must drop every
+    # main story of that group from training (pilot: DEFECT_CANCEL lost 185 of 228 stories).
+    main_groups = {r["group_id"] for r in read_jsonl(a.scenarios)}
+    pairs, per_class, cap = [], {}, max(1, a.n // 8)  # cap per class so a few classes don't dominate
     for s in scn:
+        if s["group_id"] in main_groups or per_class.get(s["issue_type"], 0) >= cap:
+            continue
         c = contrast_of(rng, s)
-        if c:
+        if c and c["group_id"] not in main_groups:
             s2 = dict(s, contrast_pair=c["scenario_id"])
             c["contrast_pair"] = s["scenario_id"]
             pairs += [s2, c]
+            per_class[s["issue_type"]] = per_class.get(s["issue_type"], 0) + 1
         if len(pairs) >= 2 * a.n:
             break
     write_jsonl(pairs, a.out)
