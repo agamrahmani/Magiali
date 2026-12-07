@@ -181,9 +181,12 @@ def sample_fixed_term(rng):
 
 def sample_technician(rng):
     d = rng.choice([30, 60, 90, 115, 120, 125, 150, 200, 230, 235, 250, 270, 290, 295, 310, 330, 360])  # skip exactly 240/300 ("חלפו" is ambiguous at the second)
-    return {"delay_minutes": d, "visit_outside_legal_hours": rng.random() < 0.1,
-            "cancelled_late_by_business": rng.random() < 0.12,
-            "business_response": rng.choice(["not_asked_yet", "refused", "agreed"])}
+    f = {"delay_minutes": d, "visit_outside_legal_hours": rng.random() < 0.1,
+         "cancelled_late_by_business": rng.random() < 0.12,
+         "business_response": rng.choice(["not_asked_yet", "refused", "agreed"])}
+    if f["cancelled_late_by_business"]:  # a cancelled visit has no arrival delay
+        f.update(delay_minutes=None, visit_outside_legal_hours=False)
+    return f
 
 
 def sample_sign(rng):
@@ -274,11 +277,15 @@ def _scenario_id(issue_type, facts, idx):
     return f"{issue_type[:6]}-{h[:8]}"
 
 
+# Facts whose absence the remaining facts would reveal anyway (e.g. "30 days late" reveals a dated delivery).
+NOT_DELETABLE = {"delivery_kind"}
+
+
 def _maybe_delete(rng, issue_type, facts, p):
     """With probability p, delete one fact so that the verdict becomes MISSING_INFO."""
     if rng.random() >= p:
         return facts, None
-    keys = [k for k, v in facts.items() if v is not None]
+    keys = [k for k, v in facts.items() if v is not None and k not in NOT_DELETABLE]
     rng.shuffle(keys)
     for k in keys:
         g = dict(facts, **{k: None})

@@ -25,6 +25,7 @@ LEAK = re.compile(r"הגנת הצרכן|סעיף|תקנ(ה|ות)|עבר(ו)? ע�
 
 
 ARABIC = re.compile(r"[\u0600-\u06FF]")
+MIXED_WORD = re.compile(r"[\u05D0-\u05EA][A-Za-z]|[A-Za-z][\u05D0-\u05EA]")  # "עצmi": Latin letters inside a Hebrew word
 LATIN_WORDS = re.compile(r"[A-Za-z]{3,}")
 ENDS_OK = re.compile(r"[.?!…)\"'״]\s*$|[\U0001F300-\U0001FAFF]\s*$")
 
@@ -38,7 +39,7 @@ def jaccard(a, b):
     return len(a & b) / max(1, len(a | b))
 
 
-def run(rows, judge=None, dup_thr=0.75):
+def run(rows, judge=None, dup_thr=0.75, judge_model=None):
     reasons = Counter()
     kept, by_class = [], {}
     for r in rows:
@@ -48,6 +49,9 @@ def run(rows, judge=None, dup_thr=0.75):
             reasons["length"] += 1
             continue
         if ARABIC.search(st):  # writer glitch: Arabic letters inside Hebrew words
+            reasons["foreign_script"] += 1
+            continue
+        if MIXED_WORD.search(st):
             reasons["foreign_script"] += 1
             continue
         if len(LATIN_WORDS.findall(st)) > 3:  # English planning notes ("Draft", "Sentence 4")
@@ -67,14 +71,14 @@ def run(rows, judge=None, dup_thr=0.75):
         prev.append(sh)
         kept.append(r)
     if judge:
-        kept = judge_filter(kept, judge, reasons)
+        kept = judge_filter(kept, judge, reasons, judge_model)
     return kept, reasons
 
 
-def judge_filter(rows, provider, reasons):
+def judge_filter(rows, provider, reasons, model=None):
     from concurrent.futures import ThreadPoolExecutor
     from .llm import LLM, parse_json
-    llm = LLM(provider, temperature=0.0, max_tokens=300)
+    llm = LLM(provider, model=model, temperature=0.0, max_tokens=300)
     tpl = (ROOT / "prompts" / "fact_judge.txt").read_text(encoding="utf-8")
 
     def check(r):
@@ -107,10 +111,11 @@ def main():
     ap.add_argument("--inp", default="data/raw/stories.jsonl")
     ap.add_argument("--out", default="data/processed/clean.jsonl")
     ap.add_argument("--judge", default=None)
+    ap.add_argument("--judge-model", default=None)
     ap.add_argument("--dup-thr", type=float, default=0.75)
     a = ap.parse_args()
     rows = read_jsonl(a.inp)
-    kept, reasons = run(rows, a.judge, a.dup_thr)
+    kept, reasons = run(rows, a.judge, a.dup_thr, a.judge_model)
     write_jsonl(kept, a.out)
     rep = {"input": len(rows), "kept": len(kept), "removed": dict(reasons)}
     Path("results").mkdir(exist_ok=True)

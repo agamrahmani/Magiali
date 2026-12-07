@@ -35,7 +35,9 @@ def write_jsonl(rows, p, mode="w"):
 def build_prompt(scn) -> str:
     tpl = (ROOT / "prompts" / "story_writer.txt").read_text(encoding="utf-8")
     fb = forbidden(scn)
-    fb_block = ("- אסור שהסיפור יזכיר או ירמוז על: " + "; ".join(fb) + ". פשוט לא לכתוב את הפרט הזה.") if fb else ""
+    fb_block = ("- אסור שהסיפור יזכיר או ירמוז על: " + "; ".join(fb)
+                + ". לא במפורש ולא בעקיפין: בלי ביטויים כלליים שמסגירים אותו (כמו 'כבר שבועות', 'כמו תמיד בכרטיס', 'מעבר לתאריך'). "
+                  "הקורא לא אמור להיות מסוגל לנחש את הפרט הזה.") if fb else ""
     if scn["issue_type"] == "OFF_TOPIC":
         fb_block += "\n- זו שאלה כללית שאין בה שום בעיה עם עסק, קנייה, החזרה או חיוב. אל תוסיף בעיה כזו."
     elif scn.get("seed"):
