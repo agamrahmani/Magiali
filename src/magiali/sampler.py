@@ -260,7 +260,7 @@ def sample_scenario(rng, issue_type, idx=0, p_missing=0.2):
     }
 
 
-def sample_dataset(n_deep_per_class=250, n_other_per_class=40, seed=13, p_missing=0.35, max_tries=60):
+def sample_dataset(n_deep_per_class=300, n_other_per_class=40, seed=13, p_missing=0.35, max_tries=60):
     """Verdict-balanced sampling: per class, fill an equal quota for every verdict
     the class can produce (rejection sampling), so no verdict dominates."""
     rng = random.Random(seed)

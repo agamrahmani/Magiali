@@ -6,7 +6,7 @@ export PYTHONPATH=src
 PROVIDER=${PROVIDER:-gemini}
 LIMIT=${LIMIT:-0}
 python -m magiali.generate sample   --out data/raw/scenarios.jsonl
-python -m magiali.generate contrast --scenarios data/raw/scenarios.jsonl --out data/raw/contrast_scenarios.jsonl --n 150
+python -m magiali.generate contrast --scenarios data/raw/scenarios.jsonl --out data/raw/contrast_scenarios.jsonl --n 100
 python -m magiali.generate write --scenarios data/raw/scenarios.jsonl --out data/raw/stories.jsonl --provider "$PROVIDER" --limit "$LIMIT"
 python -m magiali.generate write --scenarios data/raw/contrast_scenarios.jsonl --out data/raw/contrast_stories.jsonl --provider "$PROVIDER" --limit "$LIMIT"
 python -m magiali.qc --inp data/raw/stories.jsonl --out data/processed/clean.jsonl ${JUDGE:+--judge $JUDGE}

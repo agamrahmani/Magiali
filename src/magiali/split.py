@@ -12,7 +12,7 @@ from collections import defaultdict
 from .generate import read_jsonl, write_jsonl
 
 
-def split(rows, ratios=(0.7, 0.15, 0.15), seed=3, banned_groups=()):
+def split(rows, ratios=(0.75, 0.125, 0.125), seed=3, banned_groups=()):
     rng = random.Random(seed)
     by_cls = defaultdict(lambda: defaultdict(list))
     for r in rows:
