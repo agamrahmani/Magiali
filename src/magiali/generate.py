@@ -52,7 +52,9 @@ def cmd_sample(a):
 
 def cmd_contrast(a):
     rng = random.Random(a.seed)
-    scn = [s for s in read_jsonl(a.scenarios) if s["label"]["verdict"] not in ("REFER", "MISSING_INFO")]
+    # fresh, independent scenarios (not copies of the main set), IDs prefixed with "C-"
+    scn = [dict(s, scenario_id="C-" + s["scenario_id"]) for s in sample_dataset(120, 0, seed=a.seed + 1000)
+           if s["label"]["verdict"] not in ("REFER", "MISSING_INFO")]
     rng.shuffle(scn)
     pairs = []
     for s in scn:
