@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import ssl
 import time
 import urllib.error
 import urllib.request
@@ -30,9 +31,20 @@ def _load_dotenv(path=".env"):
                 os.environ.setdefault(k, v.strip().strip('"'))
 
 
+def _ssl_context():
+    try:  # macOS python.org builds often lack system CA certs
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except ImportError:
+        return ssl.create_default_context()
+
+
+_CTX = _ssl_context()
+
+
 def _post(url, headers, body, timeout=120):
     req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json", **headers})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with urllib.request.urlopen(req, timeout=timeout, context=_CTX) as r:
         return json.loads(r.read())
 
 
@@ -54,10 +66,17 @@ class LLM:
             try:
                 return self._call(prompt, json_mode)
             except urllib.error.HTTPError as e:
+                body = e.read()
+                if e.code == 429 and b"PerDay" in body:
+                    raise RuntimeError(f"{self.provider}: daily quota exhausted: {body[:200]!r}")
                 if e.code in (429, 500, 502, 503) and attempt < retries - 1:
                     time.sleep(2 ** attempt * 3)
                     continue
-                raise RuntimeError(f"{self.provider} HTTP {e.code}: {e.read()[:300]!r}")
+                raise RuntimeError(f"{self.provider} HTTP {e.code}: {body[:300]!r}")
+            except RuntimeError as e:
+                if "truncated" in str(e) and attempt < retries - 1:
+                    continue
+                raise
         raise RuntimeError("unreachable")
 
     def _call(self, prompt, json_mode):
@@ -68,9 +87,18 @@ class LLM:
                 cfg["responseMimeType"] = "application/json"
             if "2.5" in self.model:
                 cfg["thinkingConfig"] = {"thinkingBudget": 0}
+            elif "gemini-3" in self.model:
+                # Gemini 3 thinks by default; keep it low and leave room for the answer,
+                # otherwise the story is cut off or contains English planning text.
+                cfg["thinkingConfig"] = {"thinkingLevel": "low"}
+                cfg["maxOutputTokens"] = max(self.max_tokens, 4096)
             out = _post(url, {"x-goog-api-key": self.key},
                         {"contents": [{"role": "user", "parts": [{"text": prompt}]}], "generationConfig": cfg})
-            return out["candidates"][0]["content"]["parts"][0]["text"].strip()
+            cand = out["candidates"][0]
+            if cand.get("finishReason") not in (None, "STOP"):
+                raise RuntimeError(f"truncated output (finishReason={cand.get('finishReason')})")
+            parts = [p["text"] for p in cand["content"]["parts"] if "text" in p and not p.get("thought")]
+            return "".join(parts).strip()
         if self.provider in ("openai", "openrouter"):
             body = {"model": self.model, "temperature": self.temperature, "max_tokens": self.max_tokens,
                     "messages": [{"role": "user", "content": prompt}]}
@@ -106,7 +134,7 @@ def openrouter_credits():
     _load_dotenv()
     req = urllib.request.Request("https://openrouter.ai/api/v1/key",
                                  headers={"Authorization": f"Bearer {os.environ['OPENROUTER_API_KEY']}"})
-    with urllib.request.urlopen(req, timeout=30) as r:
+    with urllib.request.urlopen(req, timeout=30, context=_CTX) as r:
         return json.loads(r.read())["data"]
 
 

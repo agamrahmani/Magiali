@@ -36,6 +36,10 @@ def build_prompt(scn) -> str:
     tpl = (ROOT / "prompts" / "story_writer.txt").read_text(encoding="utf-8")
     fb = forbidden(scn)
     fb_block = ("- אסור שהסיפור יזכיר או ירמוז על: " + "; ".join(fb) + ". פשוט לא לכתוב את הפרט הזה.") if fb else ""
+    if scn["issue_type"] == "OFF_TOPIC":
+        fb_block += "\n- זו שאלה כללית שאין בה שום בעיה עם עסק, קנייה, החזרה או חיוב. אל תוסיף בעיה כזו."
+    elif scn.get("seed"):
+        fb_block += "\n- הסיפור עוסק רק בנושא שלמטה. אל תוסיף בעיה צרכנית אחרת (ביטול קנייה, מחיר, מנוי וכו')."
     p = scn["persona"]
     return tpl.format(forbidden_block=fb_block, facts="\n".join(f"- {x}" for x in render(scn)), **p)
 
@@ -115,6 +119,11 @@ def cmd_write(a):
                     print(n)
             except Exception as e:  # keep going; failed ones are retried on the next run
                 print("error:", e)
+                if "daily quota" in str(e):
+                    print("daily quota exhausted: stopping. Rerun tomorrow or with another --model/--provider; it resumes.")
+                    for f in futs:
+                        f.cancel()
+                    break
     print(f"done: {n}")
 
 

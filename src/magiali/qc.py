@@ -24,6 +24,11 @@ from .render import forbidden, render
 LEAK = re.compile(r"הגנת הצרכן|סעיף|תקנ(ה|ות)|עבר(ו)? על החוק|הפר(ו)? את החוק|לפי החוק|החוק קובע|זכאי לפי|BUSINESS_|ENTITLED|MISSING")
 
 
+ARABIC = re.compile(r"[\u0600-\u06FF]")
+LATIN_WORDS = re.compile(r"[A-Za-z]{3,}")
+ENDS_OK = re.compile(r"[.?!…)\"'״]\s*$|[\U0001F300-\U0001FAFF]\s*$")
+
+
 def shingles(t, n=5):
     t = re.sub(r"\s+", " ", t)
     return {t[i:i + n] for i in range(max(1, len(t) - n + 1))}
@@ -41,6 +46,15 @@ def run(rows, judge=None, dup_thr=0.75):
         words = len(st.split())
         if words < 8 or words > 350:
             reasons["length"] += 1
+            continue
+        if ARABIC.search(st):  # writer glitch: Arabic letters inside Hebrew words
+            reasons["foreign_script"] += 1
+            continue
+        if len(LATIN_WORDS.findall(st)) > 3:  # English planning notes ("Draft", "Sentence 4")
+            reasons["english_planning_text"] += 1
+            continue
+        if not ENDS_OK.search(st):  # cut off mid-sentence
+            reasons["truncated"] += 1
             continue
         if LEAK.search(st):
             reasons["leakage"] += 1
