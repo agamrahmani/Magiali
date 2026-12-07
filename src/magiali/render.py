@@ -9,7 +9,7 @@ RESP = {"not_asked_yet": "עוד לא פנה/תה לעסק", "refused": "העס�
         "agreed": "העסק הסכים", "voucher_only": "העסק מוכן לתת רק זיכוי לחנות, לא כסף",
         "refund_delayed": "העסק אישר את הביטול אבל הכסף עוד לא חזר"}
 CAT = {"furniture_electric_home": "רהיט / מוצר חשמל / מוצר לבית", "clothing_footwear": "בגד או נעליים", "other": "מוצר אחר"}
-SECTOR = {"cellular": "חבילת סלולר", "gas": "ספק גז", "other": "מנוי לשירות (למשל חדר כושר, סטרימינג, עיתון)"}
+SECTOR = {"cellular": "חבילת סלולר או טלפון", "gas": "ספק גז", "other": "מנוי לשירות (למשל חדר כושר, סטרימינג, עיתון)"}
 EXC = {"none": None, "custom_made": "המוצר הוזמן לפי מידה או בעיצוב אישי", "swimwear_underwear": "בגד ים או הלבשה תחתונה",
        "food": "מוצר מזון", "medicine_supplements": "תרופות או תוספי תזונה", "perishable": "מוצר מתכלה",
        "opened_software_media": "תוכנה/משחק/מדיה שנפתחו", "jewelry_over_3000": "תכשיט יקר (מעל 3,000 ש\"ח)",
@@ -39,7 +39,8 @@ def fact_line(it, k, v):
     if v is None:
         return None
     if k in ("days_since_receipt", "days_since_purchase"):
-        return f"עברו {v} ימים מאז {'שהמוצר הגיע' if k == 'days_since_receipt' else 'הקנייה'} (אפשר לנסח בעקיפין, למשל תאריכים או 'לפני שבועיים')"
+        extra = " (ימים רגילים, לא שבת או חג)" if it in ("STORE_CANCEL", "NO_RETURNS_SIGN") else ""
+        return f"עברו {v} ימים{extra} מאז {'שהמוצר הגיע' if k == 'days_since_receipt' else 'הקנייה'} (אפשר לנסח בעקיפין, למשל תאריכים או 'לפני שבועיים')"
     if k == "price":
         return f"המחיר: {v} ש\"ח (בחר מוצר שבאמת עולה בערך כך)"
     if k == "product_exception":
@@ -58,6 +59,8 @@ def fact_line(it, k, v):
         return "במוצר יש פגם" if v == "defect" else "המוצר שהגיע שונה ממה שהוזמן (צבע/דגם/מידה)"
     if k == "product_category":
         return f"סוג המוצר: {CAT[v]}"
+    if k == "packaging_unopened":
+        return _b(v, "המוצר עדיין באריזה המקורית הסגורה", "האריזה המקורית כבר נפתחה")
     if k == "used_or_damaged":
         return _b(v, "המוצר כבר היה בשימוש או נפגע", "המוצר לא נפתח/לא היה בשימוש")
     if k == "has_tag":
@@ -91,7 +94,7 @@ def fact_line(it, k, v):
     if k == "charged_after_request":
         return _b(v, "חייבו את הכרטיס שוב אחרי בקשת הביטול", None)
     if k == "days_since_request":
-        return f"החיוב היה {v} ימים אחרי בקשת הביטול"
+        return f"החיוב היה {v} ימי עסקים אחרי בקשת הביטול (בלי שבת וחג)"
     if k == "wants_refund_before_request":
         return _b(v, "הכותב/ת רוצה החזר גם על החודשים שלפני שביקש/ה לבטל", None)
     if k == "sector":

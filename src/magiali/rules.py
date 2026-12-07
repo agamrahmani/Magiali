@@ -18,25 +18,28 @@ CPL = "חוק הגנת הצרכן, התשמ\"א-1981"
 CANCEL_REGS = "תקנות הגנת הצרכן (ביטול עסקה), התשע\"א-2010"
 
 RULES = {
-    # id: (title, section, verified)
-    "DIST-14D": ("ביטול עסקת מכר מרחוק תוך 14 יום", f"{CPL}, ס' 14ג(ג)", True),
+    # id: (title, section, verified)  -- verified against the consolidated text on he.wikisource.org, 2026-12-07
+    "DIST-14D": ("ביטול עסקת מכר מרחוק תוך 14 יום", f"{CPL}, ס' 14ג(ג)(1)", True),
     "DIST-FEE": ("תקרת דמי ביטול: 5% או 100 ש\"ח, הנמוך", f"{CPL}, ס' 14ה(ב)(1)", True),
-    "DIST-4M": ("4 חודשים ל-65+, אנשים עם מוגבלות ועולים חדשים, אם הייתה שיחה", f"{CPL}, ס' 14ג1", False),
-    "DIST-REFUND": ("החזר כספי תוך 14 יום מהודעת הביטול", f"{CPL}, ס' 14ה", False),
-    "EXCEPTIONS": ("מוצרים שאין להם ביטול", f"{CANCEL_REGS}, תקנה 6", False),
-    "DEFECT-NOFEE": ("ביטול בשל פגם או אי-התאמה: אסור לגבות דמי ביטול", f"{CPL}, ס' 14ה(ג)", False),
-    "STORE-14D": ("ביטול בחנות: רהיטים, חשמל ובית, 14 יום", CANCEL_REGS, False),
-    "STORE-CLOTH-2D": ("ביטול בחנות: ביגוד והנעלה, יומיים עם תווית", CANCEL_REGS, False),
-    "STORE-50": ("אין זכות ביטול בעסקה עד 50 ש\"ח", CANCEL_REGS, False),
-    "STORE-OTHER": ("אין זכות כללית לבטל קנייה בחנות של מוצר אחר", CANCEL_REGS, False),
-    "VOUCHER": ("שובר זיכוי: תוקף שנתיים לפחות, בלי הגבלה למבצעים", CANCEL_REGS, False),
+    "DIST-4M": ("4 חודשים ל-65+, אנשים עם מוגבלות ועולים חדשים, אם הייתה שיחה", f"{CPL}, ס' 14ג1(ג)", True),
+    "DIST-REFUND": ("החזר כספי תוך 14 יום מהודעת הביטול", f"{CPL}, ס' 14ה(א)(1)", True),
+    "DIST-EXC": ("מוצרים שאין להם ביטול בקנייה מרחוק: פסידים, שיוצרו במיוחד, מדיה שנפתחה", f"{CPL}, ס' 14ג(ד)", True),
+    "EXCEPTIONS": ("מוצרים שאין להם ביטול בקנייה בחנות", f"{CANCEL_REGS}, תקנה 6", True),
+    "DEFECT-NOFEE": ("ביטול בשל פגם או אי-התאמה: אסור לגבות דמי ביטול", f"{CPL}, ס' 14ה(א)(1)", True),
+    "STORE-14D": ("ביטול בחנות: רהיטים, חשמל ובית, 14 יום", f"{CANCEL_REGS}, תקנה 2(1) והתוספת", True),
+    "STORE-PKG-14D": ("ביטול בחנות: מוצר באריזה מקורית שלא נפתחה, 14 יום", f"{CANCEL_REGS}, תקנה 2(1), התוספת פרט 4", True),
+    "STORE-CLOTH-2D": ("ביטול בחנות: ביגוד והנעלה, יומיים שאינם ימי מנוחה, עם תווית", f"{CANCEL_REGS}, תקנה 2(2)", True),
+    "STORE-50": ("אין זכות ביטול בחנות בעסקה עד 50 ש\"ח", f"{CANCEL_REGS}, תקנה 1", True),
+    "STORE-OTHER": ("אין זכות ביטול בחנות למוצר אחר שאריזתו נפתחה", f"{CANCEL_REGS}, תקנה 2", True),
+    "STORE-FEE": ("ביטול בחנות: דמי ביטול עד 5% או 100 ש\"ח", f"{CANCEL_REGS}, תקנה 5", True),
+    "VOUCHER": ("שובר זיכוי: תוקף שנתיים לפחות, בלי הגבלה למבצעים", f"{CPL}, ס' 14ז", True),
     "PRICE-17D": ("המחיר המוצג כולל מע\"מ ובשקלים", f"{CPL}, ס' 17ד", True),
     "PRICE-17BD": ("מחיר על המוצר שונה מהקופה: משלמים את הנמוך", f"{CPL}, ס' 17ב(ד)", True),
-    "CARD-MIN": ("אסור לדרוש סכום מינימום לתשלום באשראי", CPL, False),
-    "SUB-13D": ("ביטול עסקה מתמשכת בכל ערוץ, הפסקת חיוב תוך 3 ימי עסקים (6 בדואר רשום)", f"{CPL}, ס' 13ד", False),
-    "TERM-13B1": ("עסקה לתקופה קצובה: הודעה מראש ואיסור חידוש אוטומטי", f"{CPL}, ס' 13ב1", False),
-    "TECH-18B": ("איחור טכנאי: מעל שעתיים 300 ש\"ח, מעל שלוש 600 ש\"ח", f"{CPL}, ס' 18ב", False),
-    "SIGN": ("שלט 'אין החזרות' לא מבטל זכות שקבועה בחוק", CANCEL_REGS, False),
+    "CARD-MIN": ("אסור לדרוש סכום מינימום לתשלום באשראי", f"{CPL}, ס' 12א", True),
+    "SUB-13D": ("ביטול עסקה מתמשכת: החוזה מסתיים תוך 3 ימי עסקים (6 בדואר רשום)", f"{CPL}, ס' 13ד(ג)", True),
+    "TERM-13A": ("עסקה לתקופה קצובה: הודעה מראש ואיסור חידוש אוטומטי", f"{CPL}, ס' 13א", True),
+    "TECH-18A": ("טכנאי: איחור של יותר משעתיים אסור; פיצוי 300/600 ש\"ח מעבר ל-4/5 שעות", f"{CPL}, ס' 18א", True),
+    "SIGN": ("הודעה שאין ביטול חייבת לסייג שאינה חלה במקרים שקבע החוק", f"{CPL}, ס' 2(ב2)", True),
     "REFER": ("מצב להפניה בלבד", "", True),
 }
 
@@ -90,10 +93,14 @@ def _entitled_cancel_outcome(f, rule_id, refund_limit_days=None):
     return _d("ENTITLED", rule_id, "מותר לבטל; להודיע לעסק בכתב ולשמור אישור")
 
 
+# 14ג(ד): only these product types are excluded from DISTANCE cancellation.
+DISTANCE_EXCEPTIONS = {"custom_made", "perishable", "food", "opened_software_media"}
+
+
 def r_distance(f):
     exc = f.get("product_exception") or "none"
-    if exc != "none":
-        return _d("NOT_ENTITLED", "EXCEPTIONS", "המוצר ברשימת המוצרים שאין להם ביטול")
+    if exc in DISTANCE_EXCEPTIONS:
+        return _d("NOT_ENTITLED", "DIST-EXC", "בקנייה מרחוק אין ביטול למוצר מהסוג הזה")
     days = f.get("days_since_receipt")
     if days is None:
         return _d("MISSING_INFO", "DIST-14D", missing=["days_since_receipt"])
@@ -124,7 +131,11 @@ def _store_right(f, need_tag=True):
         return _d("NOT_ENTITLED", "EXCEPTIONS", "המוצר ברשימת המוצרים שאין להם ביטול")
     cat = f.get("product_category")
     if cat == "other":
-        return _d("NOT_ENTITLED", "STORE-OTHER", "בחנות אין זכות כללית לבטל מוצר מהסוג הזה")
+        pkg = f.get("packaging_unopened")
+        if pkg is None:
+            return _d("MISSING_INFO", "STORE-PKG-14D", missing=["packaging_unopened"])
+        if pkg is False:
+            return _d("NOT_ENTITLED", "STORE-OTHER", "בחנות אין זכות לבטל מוצר כזה אחרי שהאריזה נפתחה")
     price = f.get("price")
     if price is None and cat == "clothing_footwear":
         return _d("MISSING_INFO", "STORE-50", missing=["price"])
@@ -146,7 +157,7 @@ def _store_right(f, need_tag=True):
                 return _d("NOT_ENTITLED", "STORE-CLOTH-2D", "בגד בלי תווית אינו ניתן לביטול")
         return None
     if days > 14:
-        return _d("NOT_ENTITLED", "STORE-14D", "עברו יותר מ-14 יום")
+        return _d("NOT_ENTITLED", "STORE-PKG-14D" if cat == "other" else "STORE-14D", "עברו יותר מ-14 יום")
     return None
 
 
@@ -154,7 +165,8 @@ def r_store(f):
     no = _store_right(f)
     if no is not None:
         return no
-    rid = "STORE-CLOTH-2D" if f.get("product_category") == "clothing_footwear" else "STORE-14D"
+    cat = f.get("product_category")
+    rid = {"clothing_footwear": "STORE-CLOTH-2D", "other": "STORE-PKG-14D"}.get(cat, "STORE-14D")
     return _entitled_cancel_outcome(f, rid)
 
 
@@ -214,7 +226,7 @@ def r_subscription(f):
             return _d("MISSING_INFO", "SUB-13D", missing=["days_since_request"])
         limit = 6 if f.get("cancel_channel") == "registered_mail" else 3
         if days > limit:
-            return _d("BUSINESS_VIOLATED", "SUB-13D", "חיוב אחרי הביטול: מגיע החזר מלא ואפשר פיצוי עד 10,000 ש\"ח")
+            return _d("BUSINESS_VIOLATED", "SUB-13D", "חיוב אחרי שהחוזה הסתיים: מגיע החזר מלא")
         return _d("NOT_ENTITLED", "SUB-13D", "החיוב עוד בתוך הימים שהחוק נותן לעסק")
     return _d("ENTITLED", "SUB-13D", "מותר לבטל בכל רגע ובכל ערוץ")
 
@@ -225,40 +237,43 @@ def r_fixed_term(f):
         if not exc:
             pa = f.get("price_after_stated_in_advance")
             if pa is None:
-                return _d("MISSING_INFO", "TERM-13B1", missing=["price_after_stated_in_advance"])
+                return _d("MISSING_INFO", "TERM-13A", missing=["price_after_stated_in_advance"])
             exc = pa
         if not exc:
-            return _d("BUSINESS_VIOLATED", "TERM-13B1", "אסור לחדש אוטומטית; לדרוש ביטול והחזר")
+            return _d("BUSINESS_VIOLATED", "TERM-13A", "אסור לחדש אוטומטית; לדרוש ביטול והחזר")
     n = f.get("notice_given")
     if n is None:
-        return _d("MISSING_INFO", "TERM-13B1", missing=["notice_given"])
+        return _d("MISSING_INFO", "TERM-13A", missing=["notice_given"])
     if n is False:
-        return _d("BUSINESS_VIOLATED", "TERM-13B1", "העסק חייב להודיע 60 עד 30 יום לפני סוף התקופה")
-    return _d("NOT_ENTITLED", "TERM-13B1", "החידוש מותר כי ניתנה הודעה כנדרש")
+        return _d("BUSINESS_VIOLATED", "TERM-13A", "העסק חייב להודיע 60 עד 30 יום לפני סוף התקופה")
+    return _d("NOT_ENTITLED", "TERM-13A", "החידוש מותר כי ניתנה הודעה כנדרש")
 
 
 def r_technician(f):
     if f.get("cancelled_late_by_business") is True:
-        return _d("BUSINESS_VIOLATED", "TECH-18B", "ביטול אחרי 20:00 בערב שלפני אסור; לדרוש פיצוי")
+        return _d("BUSINESS_VIOLATED", "TECH-18A", "ביטול אחרי 20:00 בערב שלפני אסור")
     d = f.get("delay_minutes")
     if d is None:
-        return _d("MISSING_INFO", "TECH-18B", missing=["delay_minutes"])
-    if d > 120:
-        amount = 600 if d > 180 else 300
-        if f.get("business_response") == "refused":
-            return _d("BUSINESS_VIOLATED", "TECH-18B", f"מגיע פיצוי של {amount} ש\"ח בלי הוכחת נזק")
-        return _d("ENTITLED", "TECH-18B", f"מגיע פיצוי של {amount} ש\"ח בלי הוכחת נזק")
-    return _d("NOT_ENTITLED", "TECH-18B", "איחור של עד שעתיים מותר")
+        return _d("MISSING_INFO", "TECH-18A", missing=["delay_minutes"])
+    if d <= 120:
+        return _d("NOT_ENTITLED", "TECH-18A", "איחור של עד שעתיים מהשעה שתואמה מותר")
+    if d > 300:
+        return _d("BUSINESS_VIOLATED", "TECH-18A", "איחור של יותר מ-5 שעות: פיצוי של 600 ש\"ח בלי הוכחת נזק")
+    if d > 240:
+        return _d("BUSINESS_VIOLATED", "TECH-18A", "איחור של יותר מ-4 שעות: פיצוי של 300 ש\"ח בלי הוכחת נזק")
+    return _d("BUSINESS_VIOLATED", "TECH-18A", "איחור של יותר משעתיים אסור, אבל אין פיצוי קבוע; אפשר לתבוע נזק")
 
 
 def r_sign(f):
-    g = dict(f, product_exception="none", has_tag=True)
+    if f.get("sign_mentions_legal_exceptions") is False:
+        return _d("BUSINESS_VIOLATED", "SIGN", "שלט 'אין החזרות' בלי הסייג שהחוק קובע אסור, והזכות שבחוק עדיין קיימת")
+    g = dict(f, product_exception="none", has_tag=True, packaging_unopened=f.get("packaging_unopened", False))
     no = _store_right(g, need_tag=False)
     if no is not None:
         return no
     if (f.get("business_response") or "not_asked_yet") == "refused":
-        return _d("BUSINESS_VIOLATED", "SIGN", "השלט לא מבטל את הזכות שבחוק; לדרוש ביטול")
-    return _d("ENTITLED", "SIGN", "למרות השלט, החוק נותן זכות ביטול")
+        return _d("BUSINESS_VIOLATED", "STORE-14D", "השלט לא מבטל את הזכות שבחוק; לדרוש ביטול")
+    return _d("ENTITLED", "STORE-14D", "למרות השלט, החוק נותן זכות ביטול")
 
 
 ENGINE = {

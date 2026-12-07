@@ -32,6 +32,8 @@ def test_distance_fee_cap(price, fee, exp):
 
 def test_distance_exception_and_refusal():
     assert dist(product_exception="custom_made", business_response="refused") == N
+    # store-only exceptions (reg. 6) do not apply to distance sales (14ג(ד))
+    assert dist(product_exception="swimwear_underwear") == E
     assert dist(business_response="refused") == V
     assert dist(business_response="voucher_only") == V
     assert dist(business_response="refund_delayed", refund_days_waited=15) == V
@@ -58,17 +60,20 @@ def test_store_clothing():
 def test_store_furniture_and_other():
     assert store(product_category="furniture_electric_home", days_since_purchase=14, has_tag=None) == E
     assert store(product_category="furniture_electric_home", days_since_purchase=15, has_tag=None) == N
-    assert store(product_category="other") == N
+    assert store(product_category="other", packaging_unopened=False) == N
+    assert store(product_category="other", packaging_unopened=True, days_since_purchase=10) == E
+    assert store(product_category="other", packaging_unopened=None) == M
     assert store(business_response="refused") == V
 
 
-def test_technician():
-    t = lambda d, resp="not_asked_yet", late=False: decide("TECHNICIAN_LATE", dict(delay_minutes=d, cancelled_late_by_business=late, business_response=resp))
+def test_technician_18a():
+    t = lambda d, late=False: decide("TECHNICIAN_LATE", dict(delay_minutes=d, cancelled_late_by_business=late, business_response="not_asked_yet"))
     assert t(90).verdict == N
     assert t(120).verdict == N
-    assert t(130).verdict == E and "300" in t(130).remedy
-    assert t(185).verdict == E and "600" in t(185).remedy
-    assert t(200, "refused").verdict == V
+    assert t(130).verdict == V and "אין פיצוי קבוע" in t(130).remedy
+    assert t(240).verdict == V and "300" not in t(240).remedy
+    assert t(245).verdict == V and "300" in t(245).remedy
+    assert t(305).verdict == V and "600" in t(305).remedy
     assert t(None).verdict == M
     assert t(30, late=True).verdict == V
 
@@ -104,10 +109,14 @@ def test_subscription_and_term():
     assert t(sector="other", auto_renewed=True) == M
 
 
-def test_sign_does_not_remove_right():
+def test_sign():
     f = dict(product_category="furniture_electric_home", days_since_purchase=5, price=3000, used_or_damaged=False,
-             sign_mentions_legal_exceptions=False, business_response="refused")
+             sign_mentions_legal_exceptions=True, business_response="refused")
     assert decide("NO_RETURNS_SIGN", f).verdict == V
+    assert decide("NO_RETURNS_SIGN", dict(f, business_response="not_asked_yet")).verdict == E
+    assert decide("NO_RETURNS_SIGN", dict(f, business_response="not_asked_yet", days_since_purchase=20)).verdict == N
+    # an unqualified "no returns" sign is itself a violation (2(ב2))
+    assert decide("NO_RETURNS_SIGN", dict(f, sign_mentions_legal_exceptions=False, days_since_purchase=20)).verdict == V
 
 
 def test_refer():

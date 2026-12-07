@@ -58,7 +58,7 @@ def sample_distance(rng):
     f = {}
     exc = "none" if rng.random() < 0.8 else rng.choice(PRODUCT_EXCEPTIONS[1:])
     f["product_exception"] = exc
-    f["days_since_receipt"] = _days(rng, 14, 60) if rng.random() < 0.8 else rng.choice([20, 45, 90, 100, 119, 121, 130])
+    f["days_since_receipt"] = _days(rng, 14, 60) if rng.random() < 0.8 else rng.choice([20, 45, 90, 100, 115, 119, 125, 130])  # 4 calendar months = 120-123 days: avoid that grey zone
     f["price"] = _price(rng)
     if exc == "jewelry_over_3000":
         f["price"] = rng.choice(range(3500, 9000, 100))
@@ -94,6 +94,7 @@ def sample_store(rng):
     f["price"] = price
     f["used_or_damaged"] = rng.random() < 0.15
     f["has_tag"] = (rng.random() < 0.8) if cat == "clothing_footwear" else None
+    f["packaging_unopened"] = (rng.random() < 0.5) if cat == "other" else None
     f["product_exception"] = "none" if rng.random() < 0.85 else rng.choice(["swimwear_underwear", "custom_made", "assembled_furniture"])
     resp = rng.choice(["not_asked_yet", "refused", "charged_fee", "agreed", "voucher_only"])
     f["business_response"] = resp
@@ -151,7 +152,7 @@ def sample_fixed_term(rng):
 
 
 def sample_technician(rng):
-    d = rng.choice([30, 60, 90, 115, 120, 125, 130, 150, 175, 180, 185, 200, 240])
+    d = rng.choice([30, 60, 90, 115, 120, 125, 150, 200, 235, 240, 245, 270, 295, 300, 305, 330, 360])
     return {"delay_minutes": d, "cancelled_late_by_business": rng.random() < 0.12,
             "business_response": rng.choice(["not_asked_yet", "refused", "agreed"])}
 
@@ -161,7 +162,8 @@ def sample_sign(rng):
     return {"product_category": cat,
             "days_since_purchase": _days(rng, 2 if cat == "clothing_footwear" else 14, 30),
             "price": price, "used_or_damaged": rng.random() < 0.1,
-            "sign_mentions_legal_exceptions": rng.random() < 0.3,
+            "packaging_unopened": (rng.random() < 0.5) if cat == "other" else None,
+            "sign_mentions_legal_exceptions": rng.random() < 0.5,
             "business_response": rng.choice(["not_asked_yet", "refused", "refused", "agreed"])}
 
 
