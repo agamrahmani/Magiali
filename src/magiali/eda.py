@@ -46,7 +46,7 @@ def main():
         bottom = [b + x for b, x in zip(bottom, vals)]
     ax.invert_yaxis()
     ax.legend(frameon=False, fontsize=8, ncol=4, loc="lower center", bbox_to_anchor=(0.5, -0.22))
-    style(ax, "Stories per situation and verdict (11 deep situations)")
+    style(ax, "Stories per situation and verdict (12 deep situations)")
     fig.tight_layout(); fig.savefig(f"{a.out}/eda_class_verdict.png", dpi=200); plt.close(fig)
 
     # 2. story length

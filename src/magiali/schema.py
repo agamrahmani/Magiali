@@ -1,8 +1,8 @@
 """Label space and fact schemas for Magiali.
 
 29 issue classes:
-  * 11 "deep" situations, where the rule engine decides a verdict;
-  * 16 "refer" situations, recognised and routed only;
+  * 12 "deep" situations, where the rule engine decides a verdict;
+  * 15 "refer" situations, recognised and routed only;
   * OUT_OF_DOMAIN (consumer-like but another regulator) and OFF_TOPIC.
 
 The 12th topic of the proposal, "products that cannot be cancelled", is not a
@@ -33,6 +33,7 @@ DEEP_CLASSES = {
     "FIXED_TERM_RENEWAL": "סוף תקופה וחידוש אוטומטי",
     "TECHNICIAN_LATE": "איחור טכנאי או נציג שירות",
     "NO_RETURNS_SIGN": "שלט 'אין החזרות'",
+    "DELIVERY_DELAY": "איחור במשלוח",
 }
 
 REFER_CLASSES = {
@@ -49,7 +50,6 @@ REFER_CLASSES = {
     "REF_LOYALTY_CLUB": "שינוי או סיום מועדון לקוחות",
     "REF_MEDICAL_SERVICE": "עסקה מתמשכת בשירותי רפואה",
     "REF_SPAM": "פרסומות אחרי ביטול מנוי (חוק הספאם)",
-    "REF_DELIVERY_DELAY": "מועד אספקה ואיחור במשלוח",
     "REF_WARRANTY": "אחריות ושירות לאחר מכירה",
     "REF_OLD_APPLIANCE_PICKUP": "פינוי מוצר חשמלי ישן",
 }
@@ -157,6 +157,13 @@ FACTS = {
         "packaging_unopened": ("bool", None, "המוצר באריזה המקורית שלא נפתחה (למוצר מסוג 'אחר')"),
         "sign_mentions_legal_exceptions": ("bool", None, "השלט מבהיר שזה לא חל במקרים שהחוק קובע"),
         "business_response": ("enum", ["not_asked_yet", "refused", "agreed"], "תגובת העסק"),
+    },
+    "DELIVERY_DELAY": {
+        "delivery_kind": ("enum", ["late_date", "timed_slot"], "איחור במועד האספקה שנקבע, או המתנה למשלוח שתואם לשעה"),
+        "days_late": ("int", None, "ימים מעבר למועד האספקה שנקבע בהזמנה (0 ומטה = לא באיחור)"),
+        "wait_minutes": ("int", None, "דקות המתנה מעבר לשעה שתואמה למשלוח"),
+        "business_response": ("enum", ["not_asked_yet", "refused", "charged_fee", "agreed", "refund_delayed"], "תגובת העסק לבקשת ביטול"),
+        "refund_days_waited": ("int", None, "ימים שמחכים להחזר"),
     },
 }
 assert set(FACTS) == set(DEEP_CLASSES)

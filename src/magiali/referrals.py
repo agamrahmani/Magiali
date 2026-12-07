@@ -1,4 +1,4 @@
-"""Referral table for the 16 routing-only situations and the out-of-domain class.
+"""Referral table for the 15 routing-only situations and the out-of-domain class.
 
 For these classes the system gives no verdict. As promised in the week-5 scope
 slide ("Situation X, rule Y, contact Z"), it names the relevant law and where to
@@ -29,7 +29,6 @@ REFERRALS = {
     "REF_LOYALTY_CLUB": (f"{CPL}, ס' 16א (שינוי תכנית הטבות לצרכן או סיומה)", AUTH, True),
     "REF_MEDICAL_SERVICE": (f"{CPL}, ס' 13ה-13ז (עסקה מתמשכת בשירותי רפואה)", AUTH, True),
     "REF_SPAM": ("חוק התקשורת (בזק ושידורים), התשמ\"ב-1982, ס' 30א (סיום עסקה מתמשכת = סירוב לפרסומות; עד 1,000 ש\"ח להודעה)", SMALL_CLAIMS, True),
-    "REF_DELIVERY_DELAY": (f"{CPL}, ס' 14ה(א) (קנייה מרחוק: לא סופק במועד, ביטול בלי דמי ביטול) ו-ס' 18א(ג)(1)(ה) (הובלה שתואמה לשעה)", AUTH, True),
     "REF_WARRANTY": ("תקנות הגנת הצרכן (אחריות ושירות לאחר מכירה), התשס\"ו-2006, מכוח ס' 18א(א)", AUTH, True),
     "REF_OLD_APPLIANCE_PICKUP": ("חוק לטיפול סביבתי בציוד חשמלי ואלקטרוני ובסוללות, התשע\"ב-2012, ס' 30(א)", "המשרד להגנת הסביבה", True),
 }

@@ -166,4 +166,18 @@ def test_referrals_have_contact():
     from magiali.schema import REFER_CLASSES
     for c in list(REFER_CLASSES) + ["OUT_OF_DOMAIN"]:
         d = decide(c, {})
-        assert d.verdict == "REFER" and "לפנות" in d.remedy or "מחוץ" in d.remedy
+        assert d.verdict == "REFER" and ("לפנות" in d.remedy or "מחוץ" in d.remedy)
+
+
+def test_delivery_delay():
+    d = lambda **kw: decide("DELIVERY_DELAY", kw).verdict
+    assert d(delivery_kind="late_date", days_late=0) == N
+    assert d(delivery_kind="late_date", days_late=3) == E
+    assert d(delivery_kind="late_date", days_late=3, business_response="charged_fee") == V
+    assert d(delivery_kind="late_date", days_late=3, business_response="refused") == V
+    assert d(delivery_kind="late_date", days_late=3, business_response="refund_delayed", refund_days_waited=15) == V
+    assert d(delivery_kind="late_date") == M
+    assert d(delivery_kind="timed_slot", wait_minutes=120) == N
+    assert d(delivery_kind="timed_slot", wait_minutes=130) == V
+    assert "600" in decide("DELIVERY_DELAY", dict(delivery_kind="timed_slot", wait_minutes=310)).remedy
+    assert d(delivery_kind="timed_slot") == M

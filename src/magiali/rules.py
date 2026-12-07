@@ -47,6 +47,8 @@ RULES = {
     "TECH-HOURS": ("ביקור טכנאי רק בין 08:00 ל-19:00 (שישי וערב חג עד 13:00)", f"{CPL}, ס' 18א(ג)(1א)", True),
     "TECH-18A": ("טכנאי: איחור של יותר משעתיים אסור; פיצוי 300/600 ש\"ח מעבר ל-4/5 שעות", f"{CPL}, ס' 18א", True),
     "SIGN": ("הודעה שאין ביטול חייבת לסייג שאינה חלה במקרים שקבע החוק", f"{CPL}, ס' 2(ב2)", True),
+    "DELIV-NOFEE": ("מוצר שלא סופק במועד שנקבע: מותר לבטל בלי דמי ביטול, החזר תוך 14 יום", f"{CPL}, ס' 14ה(א)", True),
+    "DELIV-WAIT": ("משלוח שתואם לשעה: המתנה של יותר משעתיים אסורה; פיצוי 300/600 ש\"ח מעבר ל-4/5 שעות", f"{CPL}, ס' 18א(ג)(1)(ה) ו-(2)", True),
     "REFER": ("מצב להפניה בלבד", "", True),
 }
 
@@ -316,6 +318,39 @@ def r_sign(f):
     return _d("ENTITLED", "STORE-14D", "למרות השלט, החוק נותן זכות ביטול")
 
 
+def r_delivery(f):
+    kind = f.get("delivery_kind")
+    if kind is None:
+        return _d("MISSING_INFO", "DELIV-NOFEE", missing=["delivery_kind"])
+    if kind == "timed_slot":
+        w = f.get("wait_minutes")
+        if w is None:
+            return _d("MISSING_INFO", "DELIV-WAIT", missing=["wait_minutes"])
+        if w <= 120:
+            return _d("NOT_ENTITLED", "DELIV-WAIT", "המתנה של עד שעתיים מהשעה שתואמה מותרת")
+        if w > 300:
+            return _d("BUSINESS_VIOLATED", "DELIV-WAIT", "המתנה של יותר מ-5 שעות: פיצוי של 600 ש\"ח בלי הוכחת נזק")
+        if w > 240:
+            return _d("BUSINESS_VIOLATED", "DELIV-WAIT", "המתנה של יותר מ-4 שעות: פיצוי של 300 ש\"ח בלי הוכחת נזק")
+        return _d("BUSINESS_VIOLATED", "DELIV-WAIT", "המתנה של יותר משעתיים אסורה, אבל אין פיצוי קבוע; אפשר לתבוע נזק")
+    late = f.get("days_late")
+    if late is None:
+        return _d("MISSING_INFO", "DELIV-NOFEE", missing=["days_late"])
+    if late <= 0:
+        return _d("NOT_ENTITLED", "DELIV-NOFEE", "מועד האספקה שנקבע עוד לא עבר, ולכן אין עדיין איחור")
+    resp = f.get("business_response") or "not_asked_yet"
+    if resp in ("refused", "charged_fee"):
+        return _d("BUSINESS_VIOLATED", "DELIV-NOFEE", "המוצר לא סופק בזמן: מותר לבטל בלי דמי ביטול ולקבל החזר מלא")
+    if resp == "refund_delayed":
+        w = f.get("refund_days_waited")
+        if w is None:
+            return _d("MISSING_INFO", "DELIV-NOFEE", missing=["refund_days_waited"])
+        if w > 14:
+            return _d("BUSINESS_VIOLATED", "DELIV-NOFEE", "ההחזר באיחור; לדרוש אותו מיד בכתב")
+        return _d("ENTITLED", "DELIV-NOFEE", "ההחזר עוד בתוך 14 הימים")
+    return _d("ENTITLED", "DELIV-NOFEE", "מותר לבטל בלי דמי ביטול כי המוצר לא סופק במועד")
+
+
 ENGINE = {
     "DISTANCE_CANCEL": r_distance,
     "DEFECT_CANCEL": r_defect,
@@ -328,6 +363,7 @@ ENGINE = {
     "FIXED_TERM_RENEWAL": r_fixed_term,
     "TECHNICIAN_LATE": r_technician,
     "NO_RETURNS_SIGN": r_sign,
+    "DELIVERY_DELAY": r_delivery,
 }
 assert set(ENGINE) == set(DEEP_CLASSES)
 
@@ -357,7 +393,7 @@ def write_docs(path="docs/rules.md", ref_path="docs/referrals.md"):
     from .referrals import OUT_OF_DOMAIN_BODIES, REFERRALS
     rows = [r for r in RULES if r != "REFER"]
     out = ["# Rule table", "",
-           f"Gold labels come from this table (`src/magiali/rules.py`): {len(rows)} rules for the 11 deep situations.",
+           f"Gold labels come from this table (`src/magiali/rules.py`): {len(rows)} rules for the 12 deep situations.",
            "Sections were checked on 2026-12-07 against the consolidated Hebrew text:", "",
            "- Consumer Protection Law, 1981: https://he.wikisource.org/wiki/חוק_הגנת_הצרכן",
            "- Consumer Protection (Cancellation of Transaction) Regulations, 2010: https://he.wikisource.org/wiki/תקנות_הגנת_הצרכן_(ביטול_עסקה)",
@@ -374,7 +410,7 @@ def write_docs(path="docs/rules.md", ref_path="docs/referrals.md"):
             ""]
     open(path, "w").write("\n".join(out))
     ref = ["# Referral table", "",
-           "The 16 routing-only situations get no verdict. As in the week-5 scope slide (situation X, rule Y, contact Z), the system names the law and where to turn (`src/magiali/referrals.py`).",
+           "The 15 routing-only situations get no verdict. As in the week-5 scope slide (situation X, rule Y, contact Z), the system names the law and where to turn (`src/magiali/referrals.py`).",
            "", "| class | law / section | where to turn | verified |", "|---|---|---|---|"]
     for c, (law, contact, ok) in REFERRALS.items():
         ref.append(f"| {c} ({REFER_CLASSES[c]}) | {law} | {contact} | {'yes' if ok else 'to check'} |")

@@ -197,13 +197,27 @@ def sample_sign(rng):
             "business_response": rng.choice(["not_asked_yet", "refused", "refused", "agreed"])}
 
 
+def sample_delivery(rng):
+    f = {"delivery_kind": rng.choice(["late_date", "late_date", "timed_slot"]),
+         "days_late": None, "wait_minutes": None, "business_response": None, "refund_days_waited": None}
+    if f["delivery_kind"] == "timed_slot":
+        f["wait_minutes"] = rng.choice([30, 60, 90, 115, 120, 125, 150, 200, 235, 250, 290, 310, 360])  # no exact 240/300
+        return f
+    f["days_late"] = rng.choice([-3, -1, 0, 1, 2, 5, 7, 10, 14, 21, 30])
+    resp = rng.choice(["not_asked_yet", "refused", "charged_fee", "agreed", "refund_delayed"])
+    f["business_response"] = resp
+    if resp == "refund_delayed":
+        f["refund_days_waited"] = _days(rng, 14, 40)
+    return f
+
+
 SAMPLERS = {
     "DISTANCE_CANCEL": sample_distance, "DEFECT_CANCEL": sample_defect,
     "STORE_CANCEL": sample_store, "CREDIT_VOUCHER": sample_voucher,
     "PRICE_DISPLAY": sample_price_display, "SHELF_VS_REGISTER": sample_shelf,
     "CARD_MINIMUM": sample_card_min, "SUBSCRIPTION_CANCEL": sample_subscription,
     "FIXED_TERM_RENEWAL": sample_fixed_term, "TECHNICIAN_LATE": sample_technician,
-    "NO_RETURNS_SIGN": sample_sign,
+    "NO_RETURNS_SIGN": sample_sign, "DELIVERY_DELAY": sample_delivery,
 }
 
 # ------------------------------------------------------------------ personas
@@ -244,7 +258,6 @@ REFER_SEEDS = {
     "REF_LOYALTY_CLUB": ["מועדון הלקוחות שינה את ההטבות", "המועדון נסגר והנקודות שלי נמחקו"],
     "REF_MEDICAL_SERVICE": ["נרשמתי לטיפולי שיניים בתשלום חודשי ורוצה לבטל", "מנוי למרפאה אסתטית"],
     "REF_SPAM": ["ביטלתי מנוי ועדיין שולחים לי הודעות פרסום", "מקבלת SMS פרסומי בלי שאישרתי"],
-    "REF_DELIVERY_DELAY": ["המשלוח מתעכב כבר שלושה שבועות", "לא מסרו את המקרר במועד שנקבע"],
     "REF_WARRANTY": ["המחשב התקלקל בתוך שנת האחריות והמעבדה מסרבת", "כמה זמן אחריות יש על מכונת כביסה"],
     "REF_OLD_APPLIANCE_PICKUP": ["קניתי מקרר חדש ולא לקחו את הישן"],
     "OUT_OF_DOMAIN": ["הטיסה שלי בוטלה ורוצה פיצוי", "הבנק גבה עמלה לא מוצדקת", "חברת הביטוח לא משלמת על תאונה",

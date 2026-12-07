@@ -1,6 +1,6 @@
 # Referral table
 
-The 16 routing-only situations get no verdict. As in the week-5 scope slide (situation X, rule Y, contact Z), the system names the law and where to turn (`src/magiali/referrals.py`).
+The 15 routing-only situations get no verdict. As in the week-5 scope slide (situation X, rule Y, contact Z), the system names the law and where to turn (`src/magiali/referrals.py`).
 
 | class | law / section | where to turn | verified |
 |---|---|---|---|
@@ -17,7 +17,6 @@ The 16 routing-only situations get no verdict. As in the week-5 scope slide (sit
 | REF_LOYALTY_CLUB (שינוי או סיום מועדון לקוחות) | חוק הגנת הצרכן, התשמ"א-1981, ס' 16א (שינוי תכנית הטבות לצרכן או סיומה) | הרשות להגנת הצרכן ולסחר הוגן | yes |
 | REF_MEDICAL_SERVICE (עסקה מתמשכת בשירותי רפואה) | חוק הגנת הצרכן, התשמ"א-1981, ס' 13ה-13ז (עסקה מתמשכת בשירותי רפואה) | הרשות להגנת הצרכן ולסחר הוגן | yes |
 | REF_SPAM (פרסומות אחרי ביטול מנוי (חוק הספאם)) | חוק התקשורת (בזק ושידורים), התשמ"ב-1982, ס' 30א (סיום עסקה מתמשכת = סירוב לפרסומות; עד 1,000 ש"ח להודעה) | תביעה קטנה בבית משפט לתביעות קטנות | yes |
-| REF_DELIVERY_DELAY (מועד אספקה ואיחור במשלוח) | חוק הגנת הצרכן, התשמ"א-1981, ס' 14ה(א) (קנייה מרחוק: לא סופק במועד, ביטול בלי דמי ביטול) ו-ס' 18א(ג)(1)(ה) (הובלה שתואמה לשעה) | הרשות להגנת הצרכן ולסחר הוגן | yes |
 | REF_WARRANTY (אחריות ושירות לאחר מכירה) | תקנות הגנת הצרכן (אחריות ושירות לאחר מכירה), התשס"ו-2006, מכוח ס' 18א(א) | הרשות להגנת הצרכן ולסחר הוגן | yes |
 | REF_OLD_APPLIANCE_PICKUP (פינוי מוצר חשמלי ישן) | חוק לטיפול סביבתי בציוד חשמלי ואלקטרוני ובסוללות, התשע"ב-2012, ס' 30(א) | המשרד להגנת הסביבה | yes |
 

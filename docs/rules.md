@@ -1,6 +1,6 @@
 # Rule table
 
-Gold labels come from this table (`src/magiali/rules.py`): 28 rules for the 11 deep situations.
+Gold labels come from this table (`src/magiali/rules.py`): 30 rules for the 12 deep situations.
 Sections were checked on 2026-12-07 against the consolidated Hebrew text:
 
 - Consumer Protection Law, 1981: https://he.wikisource.org/wiki/חוק_הגנת_הצרכן
@@ -38,6 +38,8 @@ Wikisource is a consolidated copy, not the official gazette (Reshumot). A legal 
 | TECH-HOURS | ביקור טכנאי רק בין 08:00 ל-19:00 (שישי וערב חג עד 13:00) | חוק הגנת הצרכן, התשמ"א-1981, ס' 18א(ג)(1א) | yes | wikisource (consolidated law); chamber.org.il |
 | TECH-18A | טכנאי: איחור של יותר משעתיים אסור; פיצוי 300/600 ש"ח מעבר ל-4/5 שעות | חוק הגנת הצרכן, התשמ"א-1981, ס' 18א | yes | wikisource |
 | SIGN | הודעה שאין ביטול חייבת לסייג שאינה חלה במקרים שקבע החוק | חוק הגנת הצרכן, התשמ"א-1981, ס' 2(ב2) | yes | wikisource |
+| DELIV-NOFEE | מוצר שלא סופק במועד שנקבע: מותר לבטל בלי דמי ביטול, החזר תוך 14 יום | חוק הגנת הצרכן, התשמ"א-1981, ס' 14ה(א) | yes | wikisource |
+| DELIV-WAIT | משלוח שתואם לשעה: המתנה של יותר משעתיים אסורה; פיצוי 300/600 ש"ח מעבר ל-4/5 שעות | חוק הגנת הצרכן, התשמ"א-1981, ס' 18א(ג)(1)(ה) ו-(2) | yes | wikisource |
 
 ## Known simplifications
 

@@ -29,6 +29,7 @@ FRAME = {
     "FIXED_TERM_RENEWAL": "עסקה לתקופה קבועה (למשל שנה) שהגיעה לסופה",
     "TECHNICIAN_LATE": "תיאמו ביקור טכנאי או נציג שירות בבית לשעה מסוימת",
     "NO_RETURNS_SIGN": "קנייה בחנות שיש בה שלט על החזרות, והכותב/ת רוצה להחזיר",
+    "DELIVERY_DELAY": "הזמנה מאתר או בטלפון, והמשלוח לא הגיע בזמן",
 }
 
 
@@ -125,6 +126,15 @@ def fact_line(it, k, v):
         return _b(v, "המחיר עלה כבר בחודש הראשון של ההארכה", "המחיר לא השתנה בחודש הראשון של ההארכה")
     if k == "visit_outside_legal_hours":
         return _b(v, "העסק קבע את הביקור לשעה מאוחרת (למשל 20:30 ביום חול, או 15:00 ביום שישי)", None)
+    if k == "delivery_kind":
+        return "בהזמנה נקבע תאריך אספקה" if v == "late_date" else "תיאמו עם חברת המשלוחים שעה מסוימת להגעת המשלוח, והכותב/ת חיכה/תה בבית"
+    if k == "days_late":
+        if v <= 0:
+            return f"תאריך האספקה שנקבע עוד לא עבר (נשארו {-v} ימים עד אליו); הכותב/ת חושש/ת שזה יתעכב" if v < 0 else "היום זה בדיוק תאריך האספקה שנקבע, והמשלוח עוד לא הגיע"
+        return f"המשלוח באיחור של {v} ימים מעבר לתאריך שנקבע בהזמנה, והמוצר עוד לא הגיע"
+    if k == "wait_minutes":
+        h, m = divmod(v, 60)
+        return f"המשלוח הגיע {h} שעות ו-{m} דקות אחרי השעה שתואמה (לנסח כשעות, למשל 'אמרו בין 9 ל-10 והגיעו ב-...')"
     if k == "delay_minutes":
         h, m = divmod(v, 60)
         return f"הטכנאי איחר {h} שעות ו-{m} דקות מהשעה שנקבעה (לנסח כשעות הגעה, למשל 'נקבע ל-10:00 והגיע ב-...')"
@@ -140,7 +150,7 @@ def render(scn) -> list[str]:
     lines = []
     if scn.get("product"):
         lines.append(f"המוצר: {scn['product']}")
-    elif it in ("DISTANCE_CANCEL", "DEFECT_CANCEL", "STORE_CANCEL", "NO_RETURNS_SIGN"):
+    elif it in ("DISTANCE_CANCEL", "DEFECT_CANCEL", "STORE_CANCEL", "NO_RETURNS_SIGN", "DELIVERY_DELAY"):
         lines.append("המוצר: בחר בעצמך מוצר שמתאים לסוג ולמחיר, ותגוון בין סיפורים")
     if it in DEEP_CLASSES:
         lines.append("המצב: " + FRAME[it])
