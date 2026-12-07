@@ -48,7 +48,7 @@ def fact_line(it, k, v):
     if k == "protected_consumer":
         return _b(v, "הכותב/ת בן/בת 65 ומעלה, או עם מוגבלות, או עולה חדש/ה (לבחור אחד בהתאם לפרסונה)", None)
     if k == "had_phone_conversation":
-        return _b(v, "ההזמנה נעשתה בשיחת טלפון עם נציג", "ההזמנה נעשתה באתר, בלי שיחה עם נציג")
+        return _b(v, "ההזמנה כללה שיחה עם נציג (בטלפון, או בצ׳אט או וידאו עם נציג אנושי)", "ההזמנה נעשתה לבד באתר, בלי שום שיחה או צ׳אט עם נציג")
     if k == "business_response":
         return RESP[v]
     if k == "fee_amount":
