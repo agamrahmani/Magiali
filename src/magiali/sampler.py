@@ -26,37 +26,20 @@ def _days(rng, boundary, hi):
     return rng.randint(0, hi)
 
 
-def _price(rng):  # kept for non-product prices
+def _price(rng):
+    """Price in NIS, drawn by legal relevance only (no per-product price list).
+    The story writer later picks a product that realistically costs this much."""
     r = rng.random()
-    if r < 0.15:
-        return rng.choice([30, 39, 45, 49, 50, 52, 55, 60])
-    if r < 0.6:
-        return rng.choice(range(60, 1000, 10))
-    return rng.choice(range(1000, 9000, 50))
+    if r < 0.25:  # around the 50 NIS in-store threshold
+        return rng.choice([25, 30, 39, 45, 49, 50, 52, 55, 60, 70])
+    if r < 0.45:  # around 2,000 NIS, where 5% equals the 100 NIS fee cap
+        return rng.choice([1500, 1800, 1900, 1990, 2000, 2100, 2200, 2500])
+    if r < 0.75:
+        return rng.choice(range(80, 1500, 10))
+    return rng.choice(range(2500, 9000, 50))
 
 
-# (name, min price, max price) so the story never says "a TV for 52 NIS"
-PRODUCTS = {
-    "furniture_electric_home": [("מפצל חשמל", 20, 70), ("מנורת שולחן", 40, 300), ("סט מגבות", 30, 300), ("קומקום חשמלי", 60, 400),
-                                ("שואב אבק", 300, 2500), ("מיקרוגל", 300, 1500), ("ספה", 1500, 9000), ("מקרר", 2000, 9000),
-                                ("מכונת כביסה", 1500, 5000), ("טלוויזיה", 1000, 9000), ("מזרן", 800, 6000), ("שולחן אוכל", 800, 6000),
-                                ("מזגן", 1500, 9000), ("ארון", 700, 6000)],
-    "clothing_footwear": [("גרביים", 15, 60), ("חולצה", 30, 600), ("חגורה", 30, 400), ("מכנסיים", 60, 800), ("ג'ינס", 100, 900),
-                          ("שמלה", 80, 1500), ("נעלי ספורט", 150, 1200), ("סנדלים", 60, 700), ("מעיל", 200, 2500), ("סוודר", 80, 900)],
-    "other": [("ספר", 30, 150), ("צעצוע", 20, 400), ("משחק קופסה", 40, 300), ("מחבת", 50, 500), ("בושם", 100, 1000),
-              ("משקפי שמש", 80, 1500), ("תיק", 100, 3000), ("אוזניות", 50, 2000), ("שעון יד", 200, 9000)],
-}
-
-
-def product_and_price(rng, cats):
-    """Pick a product, then a price inside its realistic range (extra mass near the 50 NIS boundary)."""
-    cat = rng.choice(cats)
-    name, lo, hi = rng.choice(PRODUCTS[cat])
-    if lo <= 50 <= hi and rng.random() < 0.5:
-        price = rng.choice([p for p in (30, 39, 45, 49, 50, 52, 55, 60) if lo <= p <= hi] or [lo])
-    else:
-        price = int(rng.uniform(lo, hi) // 10 * 10) or lo
-    return cat, name, price
+CATEGORIES = ["furniture_electric_home", "clothing_footwear", "other"]
 
 
 EXCEPTION_PRODUCTS = {
@@ -76,7 +59,7 @@ def sample_distance(rng):
     exc = "none" if rng.random() < 0.8 else rng.choice(PRODUCT_EXCEPTIONS[1:])
     f["product_exception"] = exc
     f["days_since_receipt"] = _days(rng, 14, 60) if rng.random() < 0.8 else rng.choice([20, 45, 90, 100, 119, 121, 130])
-    _, f["__product"], f["price"] = product_and_price(rng, list(PRODUCTS))
+    f["price"] = _price(rng)
     if exc == "jewelry_over_3000":
         f["price"] = rng.choice(range(3500, 9000, 100))
     prot = rng.random() < 0.25
@@ -97,7 +80,6 @@ def sample_distance(rng):
 def sample_defect(rng):
     resp = rng.choice(["not_asked_yet", "refused", "charged_fee", "agreed", "voucher_only"])
     return {
-        "__product": product_and_price(rng, list(PRODUCTS))[1],
         "issue": rng.choice(["defect", "mismatch"]),
         "business_response": resp,
         "fee_amount": rng.choice([30, 50, 100, 200]) if resp == "charged_fee" else None,
@@ -105,8 +87,9 @@ def sample_defect(rng):
 
 
 def sample_store(rng):
-    cat, prod, price = product_and_price(rng, ["furniture_electric_home", "clothing_footwear", "clothing_footwear", "other"])
-    f = {"product_category": cat, "__product": prod}
+    cat = rng.choice(["furniture_electric_home", "clothing_footwear", "clothing_footwear", "other"])
+    price = _price(rng)
+    f = {"product_category": cat}
     f["days_since_purchase"] = _days(rng, 2 if cat == "clothing_footwear" else 14, 30)
     f["price"] = price
     f["used_or_damaged"] = rng.random() < 0.15
@@ -174,8 +157,8 @@ def sample_technician(rng):
 
 
 def sample_sign(rng):
-    cat, prod, price = product_and_price(rng, ["furniture_electric_home", "clothing_footwear", "other"])
-    return {"product_category": cat, "__product": prod,
+    cat, price = rng.choice(CATEGORIES), _price(rng)
+    return {"product_category": cat,
             "days_since_purchase": _days(rng, 2 if cat == "clothing_footwear" else 14, 30),
             "price": price, "used_or_damaged": rng.random() < 0.1,
             "sign_mentions_legal_exceptions": rng.random() < 0.3,
@@ -262,7 +245,7 @@ def _maybe_delete(rng, issue_type, facts, p):
 def sample_scenario(rng, issue_type, idx=0, p_missing=0.2):
     if issue_type in SAMPLERS:
         facts = SAMPLERS[issue_type](rng)
-        product = facts.pop("__product", None)
+        product = None  # chosen by the writer to fit the price and category
         exc = facts.get("product_exception")
         if exc and exc != "none":
             product = rng.choice(EXCEPTION_PRODUCTS[exc])

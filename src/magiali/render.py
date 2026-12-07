@@ -41,7 +41,7 @@ def fact_line(it, k, v):
     if k in ("days_since_receipt", "days_since_purchase"):
         return f"עברו {v} ימים מאז {'שהמוצר הגיע' if k == 'days_since_receipt' else 'הקנייה'} (אפשר לנסח בעקיפין, למשל תאריכים או 'לפני שבועיים')"
     if k == "price":
-        return f"המחיר: {v} ש\"ח"
+        return f"המחיר: {v} ש\"ח (בחר מוצר שבאמת עולה בערך כך)"
     if k == "product_exception":
         return EXC[v] and f"שימו לב: {EXC[v]}"
     if k == "protected_consumer":
@@ -117,6 +117,8 @@ def render(scn) -> list[str]:
     lines = []
     if scn.get("product"):
         lines.append(f"המוצר: {scn['product']}")
+    elif it in ("DISTANCE_CANCEL", "DEFECT_CANCEL", "STORE_CANCEL", "NO_RETURNS_SIGN"):
+        lines.append("המוצר: בחר בעצמך מוצר שמתאים לסוג ולמחיר, ותגוון בין סיפורים")
     if it in DEEP_CLASSES:
         lines.append("המצב: " + FRAME[it])
         for k in FACTS[it]:
