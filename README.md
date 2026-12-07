@@ -56,7 +56,9 @@ Training data is generated synthetically, label-first: rule table → sampled sc
 
 ```bash
 pip install -r requirements.txt
-cp .env.example .env          # add GEMINI_API_KEY (never commit it)
+cp .env.example .env          # add GEMINI_API_KEY or OPENROUTER_API_KEY (never commit it)
+python -m magiali.cost --in-price 0.10 --out-price 0.40   # estimate cost first (USD per 1M tokens)
+python -m magiali.llm         # remaining OpenRouter credits
 python -m pytest -q           # rule-engine unit tests
 LIMIT=60 ./run_pipeline.sh    # small batch first, read the stories, then run without LIMIT
 ```

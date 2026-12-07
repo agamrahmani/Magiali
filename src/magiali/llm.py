@@ -16,7 +16,10 @@ DEFAULT_MODELS = {
     "gemini": "gemini-3.8-flash",  # check ai.google.dev/gemini-api/docs/models for current IDs
     "openai": "gpt-4o-mini",
     "anthropic": "claude-haiku-4-5",
+    "openrouter": "google/gemini-2.5-flash-lite",  # any id from openrouter.ai/models
 }
+KEY_ENV = {"gemini": "GEMINI_API_KEY", "openai": "OPENAI_API_KEY",
+           "anthropic": "ANTHROPIC_API_KEY", "openrouter": "OPENROUTER_API_KEY"}
 
 
 def _load_dotenv(path=".env"):
@@ -40,7 +43,8 @@ class LLM:
         self.model = model or DEFAULT_MODELS[provider]
         self.temperature = temperature
         self.max_tokens = max_tokens
-        env = {"gemini": "GEMINI_API_KEY", "openai": "OPENAI_API_KEY", "anthropic": "ANTHROPIC_API_KEY"}[provider]
+        self.usage = {"in": 0, "out": 0}
+        env = KEY_ENV[provider]
         self.key = os.environ.get(env)
         if not self.key:
             raise SystemExit(f"Missing {env}. Put it in .env (git-ignored) or export it.")
@@ -67,12 +71,17 @@ class LLM:
             out = _post(url, {"x-goog-api-key": self.key},
                         {"contents": [{"role": "user", "parts": [{"text": prompt}]}], "generationConfig": cfg})
             return out["candidates"][0]["content"]["parts"][0]["text"].strip()
-        if self.provider == "openai":
+        if self.provider in ("openai", "openrouter"):
             body = {"model": self.model, "temperature": self.temperature, "max_tokens": self.max_tokens,
                     "messages": [{"role": "user", "content": prompt}]}
             if json_mode:
                 body["response_format"] = {"type": "json_object"}
-            out = _post("https://api.openai.com/v1/chat/completions", {"Authorization": f"Bearer {self.key}"}, body)
+            url = ("https://openrouter.ai/api/v1/chat/completions" if self.provider == "openrouter"
+                   else "https://api.openai.com/v1/chat/completions")
+            out = _post(url, {"Authorization": f"Bearer {self.key}"}, body)
+            u = out.get("usage") or {}
+            self.usage["in"] += u.get("prompt_tokens", 0)
+            self.usage["out"] += u.get("completion_tokens", 0)
             return out["choices"][0]["message"]["content"].strip()
         if self.provider == "anthropic":
             body = {"model": self.model, "temperature": self.temperature, "max_tokens": self.max_tokens,
@@ -90,3 +99,16 @@ def parse_json(text: str):
         t = t[t.find("{"):]
     s, e = t.find("{"), t.rfind("}")
     return json.loads(t[s:e + 1])
+
+
+def openrouter_credits():
+    """Remaining credits on the OpenRouter key (GET /api/v1/key)."""
+    _load_dotenv()
+    req = urllib.request.Request("https://openrouter.ai/api/v1/key",
+                                 headers={"Authorization": f"Bearer {os.environ['OPENROUTER_API_KEY']}"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.loads(r.read())["data"]
+
+
+if __name__ == "__main__":  # python -m magiali.llm  -> show OpenRouter credits
+    print(json.dumps(openrouter_credits(), indent=2))
