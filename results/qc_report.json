@@ -1,0 +1,7 @@
+{
+  "input": 30,
+  "kept": 27,
+  "removed": {
+    "near_duplicate": 3
+  }
+}

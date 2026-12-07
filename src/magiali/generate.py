@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import random
+import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
@@ -18,6 +19,10 @@ from .render import forbidden, render
 from .sampler import contrast_of, sample_dataset
 
 ROOT = Path(__file__).resolve().parents[2]
+
+# flash-lite sometimes drops Arabic, Cyrillic or Latin letters into Hebrew words ("הזמنت", "עצmi")
+FOREIGN = re.compile(r"[\u0600-\u06FF\u0400-\u04FF]|[\u05D0-\u05EA][A-Za-z]|[A-Za-z][\u05D0-\u05EA]")
+WRITER_TEMPERATURE = 0.7  # pilot: 0.95 -> 30% foreign-script stories, 0.7 -> 13%
 
 
 def read_jsonl(p):
@@ -87,7 +92,7 @@ def cmd_write(a):
         llm = TemplateWriter()
     else:
         from .llm import LLM
-        llm = LLM(a.provider, a.model, temperature=0.95)
+        llm = LLM(a.provider, a.model, temperature=WRITER_TEMPERATURE)
     scn = read_jsonl(a.scenarios)
     done = {r["scenario_id"] for r in read_jsonl(a.out)} if Path(a.out).exists() else set()
     todo = [s for s in scn if s["scenario_id"] not in done]
@@ -110,7 +115,12 @@ def cmd_write(a):
     print(f"{len(done)} done, writing {len(todo)} with {llm.provider}/{llm.model}")
 
     def work(s):
-        return dict(s, story=llm(build_prompt(s)), writer=f"{llm.provider}/{llm.model}")
+        prompt = build_prompt(s)
+        story = llm(prompt)
+        tries = 1
+        while FOREIGN.search(story) and tries < 3:  # rewrite up to twice
+            story, tries = llm(prompt), tries + 1
+        return dict(s, story=story, writer=f"{llm.provider}/{llm.model}", attempts=tries)
 
     n = 0
     with ThreadPoolExecutor(a.workers) as ex:

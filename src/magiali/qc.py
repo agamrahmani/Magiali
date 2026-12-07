@@ -15,17 +15,16 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import time
 from collections import Counter
 from pathlib import Path
 
-from .generate import ROOT, read_jsonl, write_jsonl
+from .generate import FOREIGN, ROOT, read_jsonl, write_jsonl
 from .render import forbidden, render
 
 LEAK = re.compile(r"הגנת הצרכן|סעיף|תקנ(ה|ות)|עבר(ו)? על החוק|הפר(ו)? את החוק|לפי החוק|החוק קובע|זכאי לפי|BUSINESS_|ENTITLED|MISSING")
 
 
-ARABIC = re.compile(r"[\u0600-\u06FF]")
-MIXED_WORD = re.compile(r"[\u05D0-\u05EA][A-Za-z]|[A-Za-z][\u05D0-\u05EA]")  # "עצmi": Latin letters inside a Hebrew word
 LATIN_WORDS = re.compile(r"[A-Za-z]{3,}")
 ENDS_OK = re.compile(r"[.?!…)\"'״]\s*$|[\U0001F300-\U0001FAFF]\s*$")
 
@@ -48,10 +47,7 @@ def run(rows, judge=None, dup_thr=0.75, judge_model=None):
         if words < 8 or words > 350:
             reasons["length"] += 1
             continue
-        if ARABIC.search(st):  # writer glitch: Arabic letters inside Hebrew words
-            reasons["foreign_script"] += 1
-            continue
-        if MIXED_WORD.search(st):
+        if FOREIGN.search(st):  # writer glitch: Arabic/Cyrillic/Latin letters inside Hebrew text
             reasons["foreign_script"] += 1
             continue
         if len(LATIN_WORDS.findall(st)) > 3:  # English planning notes ("Draft", "Sentence 4")
@@ -83,11 +79,16 @@ def judge_filter(rows, provider, reasons, model=None):
 
     def check(r):
         facts, fb = render(r), forbidden(r)
-        try:
-            j = parse_json(llm(tpl.format(story=r["story"], facts="\n".join(f"- {x}" for x in facts),
-                                          forbidden="\n".join(f"- {x}" for x in fb) or "(אין)"), json_mode=True))
-        except Exception:
-            return r, "judge_error"
+        prompt = tpl.format(story=r["story"], facts="\n".join(f"- {x}" for x in facts),
+                            forbidden="\n".join(f"- {x}" for x in fb) or "(אין)")
+        for attempt in range(3):  # 503 overload: retry
+            try:
+                j = parse_json(llm(prompt, json_mode=True))
+                break
+            except Exception:
+                if attempt == 2:
+                    return r, "judge_error"
+                time.sleep(5 * (attempt + 1))
         if not all(j.get("present", [True])):
             return r, "judge_missing_fact"
         if any(j.get("forbidden_revealed", [])):
