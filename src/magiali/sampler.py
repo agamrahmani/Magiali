@@ -152,7 +152,7 @@ def sample_fixed_term(rng):
 
 
 def sample_technician(rng):
-    d = rng.choice([30, 60, 90, 115, 120, 125, 150, 200, 235, 240, 245, 270, 295, 300, 305, 330, 360])
+    d = rng.choice([30, 60, 90, 115, 120, 125, 150, 200, 230, 235, 250, 270, 290, 295, 310, 330, 360])  # skip exactly 240/300 ("חלפו" is ambiguous at the second)
     return {"delay_minutes": d, "cancelled_late_by_business": rng.random() < 0.12,
             "business_response": rng.choice(["not_asked_yet", "refused", "agreed"])}
 
