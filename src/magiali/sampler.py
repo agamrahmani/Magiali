@@ -39,7 +39,7 @@ def _price(rng):
     return rng.choice(range(2500, 9000, 50))
 
 
-CATEGORIES = ["furniture_electric_home", "clothing_footwear", "other"]
+CATEGORIES = ["furniture_electric_home", "clothing_footwear", "jewelry", "other"]
 
 
 EXCEPTION_PRODUCTS = {
@@ -54,11 +54,20 @@ EXCEPTION_PRODUCTS = {
 }
 
 
+def _jewelry_price(rng):
+    """Around the 3,000 NIS jewelry threshold (reg. 2(7)) and the 50 NIS floor."""
+    return rng.choice([45, 120, 250, 480, 900, 1500, 2500, 2900, 3000, 3100, 3500, 4800])
+
+
 def sample_distance(rng):
     f = {}
     exc = "none" if rng.random() < 0.8 else rng.choice(PRODUCT_EXCEPTIONS[1:])
     f["product_exception"] = exc
     f["days_since_receipt"] = _days(rng, 14, 60) if rng.random() < 0.8 else rng.choice([20, 45, 90, 100, 115, 119, 125, 130])  # 4 calendar months = 120-123 days: avoid that grey zone
+    # 14ג(ג)(1): the period runs from the later of receipt and the details document
+    f["days_since_details_doc"] = None
+    if f["days_since_receipt"] > 14 and rng.random() < 0.25:
+        f["days_since_details_doc"] = rng.choice([3, 7, 10, 13, 14, 15, 16, 20])
     f["price"] = _price(rng)
     if exc == "jewelry_over_3000":
         f["price"] = rng.choice(range(3500, 9000, 100))
@@ -87,30 +96,44 @@ def sample_defect(rng):
 
 
 def sample_store(rng):
-    cat = rng.choice(["furniture_electric_home", "clothing_footwear", "clothing_footwear", "other"])
-    price = _price(rng)
+    cat = rng.choice(["furniture_electric_home", "clothing_footwear", "clothing_footwear", "jewelry", "other"])
+    price = _jewelry_price(rng) if cat == "jewelry" else _price(rng)
     f = {"product_category": cat}
-    f["days_since_purchase"] = _days(rng, 2 if cat == "clothing_footwear" else 14, 30)
+    f["days_since_purchase"] = _days(rng, 2 if cat in ("clothing_footwear", "jewelry") else 14, 30)
     f["price"] = price
     f["used_or_damaged"] = rng.random() < 0.15
     f["has_tag"] = (rng.random() < 0.8) if cat == "clothing_footwear" else None
     f["packaging_unopened"] = (rng.random() < 0.5) if cat == "other" else None
     f["product_exception"] = "none" if rng.random() < 0.85 else rng.choice(["swimwear_underwear", "custom_made", "assembled_furniture"])
-    resp = rng.choice(["not_asked_yet", "refused", "charged_fee", "agreed", "voucher_only"])
+    resp = rng.choice(["not_asked_yet", "refused", "charged_fee", "agreed", "voucher_only", "refund_delayed"])
     f["business_response"] = resp
     f["fee_amount"] = None
+    f["refund_days_waited"] = None
     if resp == "charged_fee":
         cap = min(0.05 * f["price"], 100)
         f["fee_amount"] = int(rng.choice([cap, cap * 2, 150])) or 10
+    if resp == "refund_delayed":
+        f["refund_days_waited"] = _days(rng, 7, 25)  # business days (reg. 4(a))
     return f
 
 
 def sample_voucher(rng):
-    return {
+    f = {
         "validity_months": rng.choice([3, 6, 12, 18, 23, 24, 24, 36, None]),
         "sale_restriction": rng.choice([True, False, False, None]),
         "wants_cash_instead": rng.random() < 0.25,
+        "face_value_below_paid": rng.random() < 0.1,
+        "requires_invoice": rng.random() < 0.1,
+        "voucher_value": None, "balance_left": None, "change_refused": None,
     }
+    if rng.random() < 0.35:  # 14ז(ג): small balance back in cash
+        val = rng.choice([150, 300, 500, 800, 1200, 1990, 2000, 2500, 4000])
+        cap = min(0.05 * val, 100)
+        f["voucher_value"] = val
+        f["balance_left"] = max(1, int(rng.choice([cap * 0.5, cap, cap + 1, cap * 1.5, cap * 3])))
+        f["change_refused"] = True
+        f["wants_cash_instead"] = False
+    return f
 
 
 def sample_price_display(rng):
@@ -146,21 +169,28 @@ def sample_subscription(rng):
 
 def sample_fixed_term(rng):
     sector = rng.choice(["cellular", "gas", "other", "other", "other"])
-    return {"sector": sector, "auto_renewed": rng.random() < 0.8,
-            "price_after_stated_in_advance": rng.random() < 0.3 if sector == "other" else None,
-            "notice_given": rng.random() < 0.5}
+    f = {"sector": sector, "auto_renewed": rng.random() < 0.8,
+         "price_after_stated_in_advance": rng.random() < 0.3 if sector == "other" else None,
+         "notice_given": rng.random() < 0.5,
+         "extension_agreed_late": False, "price_raised_first_30_days": None}
+    if rng.random() < 0.25:  # extension agreed after the notice window (13א)
+        f.update(auto_renewed=None, notice_given=None, price_after_stated_in_advance=None,
+                 extension_agreed_late=True, price_raised_first_30_days=rng.random() < 0.5)
+    return f
 
 
 def sample_technician(rng):
     d = rng.choice([30, 60, 90, 115, 120, 125, 150, 200, 230, 235, 250, 270, 290, 295, 310, 330, 360])  # skip exactly 240/300 ("חלפו" is ambiguous at the second)
-    return {"delay_minutes": d, "cancelled_late_by_business": rng.random() < 0.12,
+    return {"delay_minutes": d, "visit_outside_legal_hours": rng.random() < 0.1,
+            "cancelled_late_by_business": rng.random() < 0.12,
             "business_response": rng.choice(["not_asked_yet", "refused", "agreed"])}
 
 
 def sample_sign(rng):
-    cat, price = rng.choice(CATEGORIES), _price(rng)
+    cat = rng.choice(CATEGORIES)
+    price = _jewelry_price(rng) if cat == "jewelry" else _price(rng)
     return {"product_category": cat,
-            "days_since_purchase": _days(rng, 2 if cat == "clothing_footwear" else 14, 30),
+            "days_since_purchase": _days(rng, 2 if cat in ("clothing_footwear", "jewelry") else 14, 30),
             "price": price, "used_or_damaged": rng.random() < 0.1,
             "packaging_unopened": (rng.random() < 0.5) if cat == "other" else None,
             "sign_mentions_legal_exceptions": rng.random() < 0.5,

@@ -69,6 +69,7 @@ PRODUCT_EXCEPTIONS = [
     "none", "custom_made", "swimwear_underwear", "food", "medicine_supplements",
     "perishable", "opened_software_media", "jewelry_over_3000", "assembled_furniture",
 ]
+STORE_CATEGORIES = ["furniture_electric_home", "clothing_footwear", "jewelry", "other"]
 BUSINESS_RESPONSES_CANCEL = [
     "not_asked_yet", "refused", "charged_fee", "agreed", "voucher_only", "refund_delayed",
 ]
@@ -76,6 +77,7 @@ BUSINESS_RESPONSES_CANCEL = [
 FACTS = {
     "DISTANCE_CANCEL": {
         "days_since_receipt": ("int", None, "ימים מאז קבלת המוצר"),
+        "days_since_details_doc": ("int", None, "ימים מאז קבלת מסמך פרטי העסקה, אם הגיע אחרי המוצר"),
         "price": ("int", None, "מחיר בשקלים"),
         "product_exception": ("enum", PRODUCT_EXCEPTIONS, "האם המוצר מסוג שאין לו ביטול"),
         "protected_consumer": ("bool", None, "בן/בת 65+, אדם עם מוגבלות או עולה חדש/ה"),
@@ -90,7 +92,7 @@ FACTS = {
         "fee_amount": ("int", None, "דמי ביטול שנגבו בשקלים"),
     },
     "STORE_CANCEL": {
-        "product_category": ("enum", ["furniture_electric_home", "clothing_footwear", "other"], "סוג המוצר"),
+        "product_category": ("enum", STORE_CATEGORIES, "סוג המוצר"),
         "days_since_purchase": ("int", None, "ימים מאז הקנייה/הקבלה"),
         "price": ("int", None, "מחיר בשקלים"),
         "used_or_damaged": ("bool", None, "המוצר נפגע או היה בשימוש"),
@@ -99,11 +101,17 @@ FACTS = {
         "product_exception": ("enum", PRODUCT_EXCEPTIONS, "האם המוצר מסוג שאין לו ביטול"),
         "business_response": ("enum", BUSINESS_RESPONSES_CANCEL, "תגובת העסק"),
         "fee_amount": ("int", None, "דמי ביטול שנגבו בשקלים"),
+        "refund_days_waited": ("int", None, "ימי עסקים שמחכים להחזר"),
     },
     "CREDIT_VOUCHER": {
         "validity_months": ("int", None, "תוקף השובר בחודשים"),
         "sale_restriction": ("bool", None, "השובר לא תקף בתקופת מבצעים/על מוצרים במבצע"),
         "wants_cash_instead": ("bool", None, "הלקוח רוצה כסף במקום שובר"),
+        "face_value_below_paid": ("bool", None, "השובר נמוך מהסכום ששולם"),
+        "requires_invoice": ("bool", None, "העסק דורש חשבונית כדי לממש את השובר"),
+        "voucher_value": ("int", None, "הסכום הנקוב בשובר"),
+        "balance_left": ("int", None, "היתרה שנשארה אחרי קנייה בשובר"),
+        "change_refused": ("bool", None, "העסק סירב להחזיר את היתרה במזומן"),
     },
     "PRICE_DISPLAY": {
         "price_excludes_vat": ("bool", None, "המחיר המוצג לא כולל מע\"מ"),
@@ -132,14 +140,17 @@ FACTS = {
         "auto_renewed": ("bool", None, "העסקה התחדשה אוטומטית"),
         "price_after_stated_in_advance": ("bool", None, "המחיר אחרי התקופה נכתב בחוזה מראש"),
         "notice_given": ("bool", None, "העסק שלח הודעה לפני סוף התקופה"),
+        "extension_agreed_late": ("bool", None, "הלקוח הסכים להארכה אחרי מועד ההודעה (בחודש האחרון)"),
+        "price_raised_first_30_days": ("bool", None, "המחיר עלה ב-30 הימים הראשונים של ההארכה"),
     },
     "TECHNICIAN_LATE": {
         "delay_minutes": ("int", None, "איחור בדקות מהשעה שנקבעה"),
+        "visit_outside_legal_hours": ("bool", None, "העסק קבע ביקור מחוץ ל-08:00-19:00 (שישי אחרי 13:00)"),
         "cancelled_late_by_business": ("bool", None, "העסק ביטל/דחה אחרי 20:00 בערב שלפני"),
         "business_response": ("enum", ["not_asked_yet", "refused", "agreed"], "תגובת העסק לבקשת פיצוי"),
     },
     "NO_RETURNS_SIGN": {
-        "product_category": ("enum", ["furniture_electric_home", "clothing_footwear", "other"], "סוג המוצר"),
+        "product_category": ("enum", STORE_CATEGORIES, "סוג המוצר"),
         "days_since_purchase": ("int", None, "ימים מאז הקנייה/הקבלה"),
         "price": ("int", None, "מחיר בשקלים"),
         "used_or_damaged": ("bool", None, "המוצר נפגע או היה בשימוש"),

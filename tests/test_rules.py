@@ -121,3 +121,49 @@ def test_sign():
 
 def test_refer():
     assert decide("REF_WARRANTY", {}).verdict == "REFER"
+
+
+# ---- rules added to cover every week-5 rule
+def test_distance_details_document_later():
+    assert dist(days_since_receipt=20, days_since_details_doc=10) == E
+    assert decide("DISTANCE_CANCEL", dict(days_since_receipt=20, days_since_details_doc=10, product_exception="none")).rule_id == "DIST-DOC"
+    assert dist(days_since_receipt=20, days_since_details_doc=15) == N
+    assert dist(days_since_receipt=20, days_since_details_doc=None) == N
+
+
+def test_store_jewelry_refund_fee():
+    j = dict(product_category="jewelry", has_tag=None)
+    assert store(**j, price=2900, days_since_purchase=2) == E
+    assert store(**j, price=2900, days_since_purchase=3) == N
+    assert store(**j, price=3100, days_since_purchase=1) == N
+    assert store(**j, price=None) == M
+    assert store(business_response="refund_delayed", refund_days_waited=7) == E
+    assert store(business_response="refund_delayed", refund_days_waited=8) == V
+    d = decide("STORE_CANCEL", dict(product_category="furniture_electric_home", days_since_purchase=3, price=3000,
+                                    used_or_damaged=False, product_exception="none", business_response="charged_fee", fee_amount=150))
+    assert d.verdict == V and d.rule_id == "STORE-FEE"
+
+
+def test_voucher_change_and_face():
+    v = lambda **kw: decide("CREDIT_VOUCHER", dict(validity_months=24, sale_restriction=False, **kw))
+    assert v(change_refused=True, voucher_value=500, balance_left=25).verdict == V
+    assert v(change_refused=True, voucher_value=500, balance_left=26).verdict == N
+    assert v(change_refused=True, voucher_value=4000, balance_left=100).verdict == V
+    assert v(change_refused=True, voucher_value=None, balance_left=20).verdict == M
+    assert v(face_value_below_paid=True).verdict == V
+    assert v(requires_invoice=True).verdict == V
+
+
+def test_term_extension_and_technician_hours():
+    t = lambda **kw: decide("FIXED_TERM_RENEWAL", dict(sector="other", **kw)).verdict
+    assert t(extension_agreed_late=True, price_raised_first_30_days=True) == V
+    assert t(extension_agreed_late=True, price_raised_first_30_days=False) == N
+    assert t(extension_agreed_late=True) == M
+    assert decide("TECHNICIAN_LATE", dict(delay_minutes=10, visit_outside_legal_hours=True)).verdict == V
+
+
+def test_referrals_have_contact():
+    from magiali.schema import REFER_CLASSES
+    for c in list(REFER_CLASSES) + ["OUT_OF_DOMAIN"]:
+        d = decide(c, {})
+        assert d.verdict == "REFER" and "לפנות" in d.remedy or "מחוץ" in d.remedy

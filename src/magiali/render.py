@@ -8,7 +8,8 @@ CH = {"phone": "בטלפון", "email": "במייל", "registered_mail": "בדו
 RESP = {"not_asked_yet": "עוד לא פנה/תה לעסק", "refused": "העסק סירב", "charged_fee": "העסק גבה דמי ביטול",
         "agreed": "העסק הסכים", "voucher_only": "העסק מוכן לתת רק זיכוי לחנות, לא כסף",
         "refund_delayed": "העסק אישר את הביטול אבל הכסף עוד לא חזר"}
-CAT = {"furniture_electric_home": "רהיט / מוצר חשמל / מוצר לבית", "clothing_footwear": "בגד או נעליים", "other": "מוצר אחר"}
+CAT = {"furniture_electric_home": "רהיט / מוצר חשמל / מוצר לבית / שעון", "clothing_footwear": "בגד או נעליים",
+       "jewelry": "תכשיט (לא שעון)", "other": "מוצר אחר"}
 SECTOR = {"cellular": "חבילת סלולר או טלפון", "gas": "ספק גז", "other": "מנוי לשירות (למשל חדר כושר, סטרימינג, עיתון)"}
 EXC = {"none": None, "custom_made": "המוצר הוזמן לפי מידה או בעיצוב אישי", "swimwear_underwear": "בגד ים או הלבשה תחתונה",
        "food": "מוצר מזון", "medicine_supplements": "תרופות או תוספי תזונה", "perishable": "מוצר מתכלה",
@@ -41,6 +42,8 @@ def fact_line(it, k, v):
     if k in ("days_since_receipt", "days_since_purchase"):
         extra = " (ימים רגילים, לא שבת או חג)" if it in ("STORE_CANCEL", "NO_RETURNS_SIGN") else ""
         return f"עברו {v} ימים{extra} מאז {'שהמוצר הגיע' if k == 'days_since_receipt' else 'הקנייה'} (אפשר לנסח בעקיפין, למשל תאריכים או 'לפני שבועיים')"
+    if k == "days_since_details_doc":
+        return f"מסמך פרטי העסקה (אישור הזמנה עם כל פרטי העסקה) הגיע רק אחרי המוצר, לפני {v} ימים"
     if k == "price":
         return f"המחיר: {v} ש\"ח (בחר מוצר שבאמת עולה בערך כך)"
     if k == "product_exception":
@@ -54,7 +57,8 @@ def fact_line(it, k, v):
     if k == "fee_amount":
         return f"דמי הביטול שנגבו: {v} ש\"ח"
     if k == "refund_days_waited":
-        return f"מחכים להחזר כבר {v} ימים"
+        unit = "ימי עסקים (בלי שבת וחג)" if it == "STORE_CANCEL" else "ימים"
+        return f"העסק אישר את הביטול, ומחכים להחזר הכסף כבר {v} {unit}"
     if k == "issue":
         return "במוצר יש פגם" if v == "defect" else "המוצר שהגיע שונה ממה שהוזמן (צבע/דגם/מידה)"
     if k == "product_category":
@@ -71,6 +75,16 @@ def fact_line(it, k, v):
         return _b(v, "כתוב שהשובר לא תקף על מוצרים במבצע / בתקופת מבצעים", "אין שום הגבלה על השימוש בשובר")
     if k == "wants_cash_instead":
         return _b(v, "הכותב/ת רוצה כסף במקום שובר (ואין סיבה מיוחדת כמו פגם)", None)
+    if k == "face_value_below_paid":
+        return _b(v, "השובר שקיבלו נמוך מהסכום ששולם על המוצר", None)
+    if k == "requires_invoice":
+        return _b(v, "בחנות דורשים להציג חשבונית כדי להשתמש בשובר", None)
+    if k == "voucher_value":
+        return f"הסכום על השובר: {v} ש\"ח"
+    if k == "balance_left":
+        return f"אחרי הקנייה בשובר נשארה יתרה של {v} ש\"ח"
+    if k == "change_refused":
+        return _b(v, "העסק מסרב להחזיר את היתרה במזומן ומציע רק להשאיר אותה בשובר", None)
     if k == "price_excludes_vat":
         return _b(v, "המחיר שהוצג לא כלל מע\"מ, והמע\"מ נוסף בקופה", "המחיר שהוצג כלל מע\"מ")
     if k == "foreign_currency_only":
@@ -105,6 +119,12 @@ def fact_line(it, k, v):
         return _b(v, "בחוזה נכתב מראש מה המחיר אחרי התקופה", "בחוזה לא נכתב מה המחיר אחרי התקופה")
     if k == "notice_given":
         return _b(v, "העסק שלח הודעה כחודש-חודשיים לפני סוף התקופה", "העסק לא שלח שום הודעה לפני סוף התקופה")
+    if k == "extension_agreed_late":
+        return _b(v, "בחודש האחרון של העסקה, אחרי מועד ההודעה, העסק התקשר והכותב/ת הסכים/ה להאריך", None)
+    if k == "price_raised_first_30_days":
+        return _b(v, "המחיר עלה כבר בחודש הראשון של ההארכה", "המחיר לא השתנה בחודש הראשון של ההארכה")
+    if k == "visit_outside_legal_hours":
+        return _b(v, "העסק קבע את הביקור לשעה מאוחרת (למשל 20:30 ביום חול, או 15:00 ביום שישי)", None)
     if k == "delay_minutes":
         h, m = divmod(v, 60)
         return f"הטכנאי איחר {h} שעות ו-{m} דקות מהשעה שנקבעה (לנסח כשעות הגעה, למשל 'נקבע ל-10:00 והגיע ב-...')"
