@@ -1,0 +1,114 @@
+"""Boundary cases for the rule engine (the gold-label source)."""
+import pytest
+
+from magiali.rules import decide
+
+V, E, N, M = "BUSINESS_VIOLATED", "ENTITLED", "NOT_ENTITLED", "MISSING_INFO"
+
+
+def dist(**kw):
+    f = dict(days_since_receipt=10, price=1000, product_exception="none", protected_consumer=False,
+             had_phone_conversation=False, business_response="not_asked_yet", fee_amount=None, refund_days_waited=None)
+    f.update(kw)
+    return decide("DISTANCE_CANCEL", f).verdict
+
+
+@pytest.mark.parametrize("days,exp", [(13, E), (14, E), (15, N), (None, M)])
+def test_distance_14_days(days, exp):
+    assert dist(days_since_receipt=days) == exp
+
+
+def test_distance_senior_phone_4_months():
+    assert dist(days_since_receipt=60, protected_consumer=True, had_phone_conversation=True) == E
+    assert dist(days_since_receipt=60, protected_consumer=True, had_phone_conversation=False) == N
+    assert dist(days_since_receipt=60, protected_consumer=True, had_phone_conversation=None) == M
+    assert dist(days_since_receipt=121, protected_consumer=True, had_phone_conversation=True) == N
+
+
+@pytest.mark.parametrize("price,fee,exp", [(1000, 50, E), (1000, 51, V), (4000, 100, E), (4000, 150, V), (None, 30, M), (None, 120, V)])
+def test_distance_fee_cap(price, fee, exp):
+    assert dist(price=price, business_response="charged_fee", fee_amount=fee) == exp
+
+
+def test_distance_exception_and_refusal():
+    assert dist(product_exception="custom_made", business_response="refused") == N
+    assert dist(business_response="refused") == V
+    assert dist(business_response="voucher_only") == V
+    assert dist(business_response="refund_delayed", refund_days_waited=15) == V
+    assert dist(business_response="refund_delayed", refund_days_waited=14) == E
+
+
+def store(**kw):
+    f = dict(product_category="clothing_footwear", days_since_purchase=1, price=200, used_or_damaged=False,
+             has_tag=True, product_exception="none", business_response="not_asked_yet", fee_amount=None)
+    f.update(kw)
+    return decide("STORE_CANCEL", f).verdict
+
+
+def test_store_clothing():
+    assert store(days_since_purchase=2) == E
+    assert store(days_since_purchase=3) == N
+    assert store(has_tag=False) == N
+    assert store(has_tag=None) == M
+    assert store(price=45) == N
+    assert store(price=None) == M
+    assert store(product_exception="swimwear_underwear") == N
+
+
+def test_store_furniture_and_other():
+    assert store(product_category="furniture_electric_home", days_since_purchase=14, has_tag=None) == E
+    assert store(product_category="furniture_electric_home", days_since_purchase=15, has_tag=None) == N
+    assert store(product_category="other") == N
+    assert store(business_response="refused") == V
+
+
+def test_technician():
+    t = lambda d, resp="not_asked_yet", late=False: decide("TECHNICIAN_LATE", dict(delay_minutes=d, cancelled_late_by_business=late, business_response=resp))
+    assert t(90).verdict == N
+    assert t(120).verdict == N
+    assert t(130).verdict == E and "300" in t(130).remedy
+    assert t(185).verdict == E and "600" in t(185).remedy
+    assert t(200, "refused").verdict == V
+    assert t(None).verdict == M
+    assert t(30, late=True).verdict == V
+
+
+def test_shelf_register():
+    s = lambda a, b, r="not_asked_yet": decide("SHELF_VS_REGISTER", dict(shelf_price=a, register_price=b, business_response=r)).verdict
+    assert s(20.9, 28.9) == E
+    assert s(20.9, 28.9, "refused") == V
+    assert s(20.9, 20.9) == N
+    assert s(None, 28.9) == M
+
+
+def test_card_voucher_price():
+    assert decide("CARD_MINIMUM", dict(accepts_cards=True)).verdict == V
+    assert decide("CARD_MINIMUM", dict(accepts_cards=False)).verdict == N
+    assert decide("CREDIT_VOUCHER", dict(validity_months=12)).verdict == V
+    assert decide("CREDIT_VOUCHER", dict(validity_months=24, sale_restriction=False)).verdict == E
+    assert decide("CREDIT_VOUCHER", dict(validity_months=24, sale_restriction=False, wants_cash_instead=True)).verdict == N
+    assert decide("PRICE_DISPLAY", dict(foreign_currency_only=True)).verdict == V
+    assert decide("PRICE_DISPLAY", dict(foreign_currency_only=True, sector_exception=True)).verdict == N
+
+
+def test_subscription_and_term():
+    s = lambda **kw: decide("SUBSCRIPTION_CANCEL", kw).verdict
+    assert s(cancel_channel="email", business_demands_channel=True) == V
+    assert s(cancel_channel="email", charged_after_request=True, days_since_request=4) == V
+    assert s(cancel_channel="registered_mail", charged_after_request=True, days_since_request=5) == N
+    assert s(cancel_channel="email", charged_after_request=True) == M
+    t = lambda **kw: decide("FIXED_TERM_RENEWAL", kw).verdict
+    assert t(sector="other", auto_renewed=True, price_after_stated_in_advance=False, notice_given=True) == V
+    assert t(sector="cellular", auto_renewed=True, notice_given=True) == N
+    assert t(sector="cellular", auto_renewed=True, notice_given=False) == V
+    assert t(sector="other", auto_renewed=True) == M
+
+
+def test_sign_does_not_remove_right():
+    f = dict(product_category="furniture_electric_home", days_since_purchase=5, price=3000, used_or_damaged=False,
+             sign_mentions_legal_exceptions=False, business_response="refused")
+    assert decide("NO_RETURNS_SIGN", f).verdict == V
+
+
+def test_refer():
+    assert decide("REF_WARRANTY", {}).verdict == "REFER"

@@ -25,15 +25,53 @@ We compare two fine-tuned approaches on the same data:
 
 Training data is generated synthetically, label-first: rule table → sampled scenario → computed label → LLM-written story → quality control. Evaluation uses a standard test set, a contrast set (pairs that differ in one fact), and a small set of real public questions.
 
-## Status
+## Status (interim, week 9)
 
-Week 5: project proposal. No code or data yet.
+- Week 5: proposal slides in `slides/week5-proposal/`.
+- Week 9 (in progress): label-first data generation pipeline, rule engine with unit tests, quality control, group-aware splits, EDA and baselines.
+
+## How the data is generated (label-first)
+
+1. **Sample a scenario** (`src/magiali/sampler.py`): the facts of one of the 11 situations, with extra weight on legal boundary values (day 14 vs 15, delay of 2h vs 2h10m), verdict-balanced per situation. In about a third of the cases one decisive fact is deleted on purpose, so the label is *missing info* and the deleted fact is the gold `missing_facts`.
+2. **Compute the gold label** with the rule engine (`src/magiali/rules.py`, table in `docs/rules.md`). The LLM never decides the label.
+3. **Write the story** with an LLM (`prompts/story_writer.txt`) from the facts plus a persona (age, channel, tone, noise, length).
+4. **Quality control** (`src/magiali/qc.py`): length, label-leakage filter (legal terms, verdict words), near-duplicates, and an optional LLM judge that checks every fact is present and no deleted fact leaked.
+5. **Split** (`src/magiali/split.py`): stories from the same fact set never cross train/val/test; contrast-set fact sets are removed from train.
+6. **Contrast set**: pairs that differ in one fact and flip the verdict (Gardner et al., 2020).
+
+## Output schema
+
+```json
+{
+  "issue_type": "DISTANCE_CANCEL",
+  "facts": {"days_since_receipt": 15, "price": 2400, "product_exception": "none", "business_response": "refused"},
+  "verdict": "NOT_ENTITLED",
+  "missing_facts": [],
+  "legal_basis": {"rule_id": "DIST-14D", "section": "חוק הגנת הצרכן, ס' 14ג(ג)"},
+  "remedy": "..."
+}
+```
+
+## Reproduce
+
+```bash
+pip install -r requirements.txt
+cp .env.example .env          # add GEMINI_API_KEY (never commit it)
+python -m pytest -q           # rule-engine unit tests
+LIMIT=60 ./run_pipeline.sh    # small batch first, read the stories, then run without LIMIT
+```
 
 ## Repository structure
 
 ```
-slides/
-  week5-proposal/   Proposal slides (PPTX and PDF)
+slides/        proposal (week 5) and interim (week 9) decks, PPTX + PDF
+src/magiali/   schema, rules, sampler, render, generate, llm, qc, split, eda, evaluate, baselines
+prompts/       story writer, fact judge, zero-shot classifier prompts
+docs/rules.md  rule table with sections and verification status
+data/          raw (scenarios, stories) and processed (train/val/test/contrast)
+results/       metrics JSON, predictions, QC and EDA reports
+visuals/       EDA and result figures
+tests/         rule-engine boundary tests
 ```
 
-More folders (`data/`, `src/`, `prompts/`, `results/`) will be added as the project progresses.
+**Disclaimer:** an academic project, not legal advice.
