@@ -83,7 +83,8 @@ def cmd_write(a):
     scn = read_jsonl(a.scenarios)
     done = {r["scenario_id"] for r in read_jsonl(a.out)} if Path(a.out).exists() else set()
     todo = [s for s in scn if s["scenario_id"] not in done]
-    if a.limit:  # small pilot batch: round-robin over (issue_type, verdict) so every cell is covered
+    if a.limit:  # small pilot batch: --limit N means N stories in --out in total (reruns top up)
+        a.limit = max(0, a.limit - len(done)): round-robin over (issue_type, verdict) so every cell is covered
         rng = random.Random(0)
         cells = {}
         for s in todo:
@@ -91,7 +92,7 @@ def cmd_write(a):
         for v in cells.values():
             rng.shuffle(v)
         pick, i = [], 0
-        while len(pick) < a.limit and any(cells.values()):
+        while len(pick) < a.limit and any(cells.values()):  # noqa: E501
             for k in sorted(cells):
                 if cells[k] and len(pick) < a.limit:
                     pick.append(cells[k].pop())
