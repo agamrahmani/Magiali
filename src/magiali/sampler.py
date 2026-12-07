@@ -41,8 +41,8 @@ PRODUCTS = {
                                 ("שואב אבק", 300, 2500), ("מיקרוגל", 300, 1500), ("ספה", 1500, 9000), ("מקרר", 2000, 9000),
                                 ("מכונת כביסה", 1500, 5000), ("טלוויזיה", 1000, 9000), ("מזרן", 800, 6000), ("שולחן אוכל", 800, 6000),
                                 ("מזגן", 1500, 9000), ("ארון", 700, 6000)],
-    "clothing_footwear": [("גרביים", 15, 60), ("חולצה", 30, 300), ("חגורה", 30, 250), ("מכנסיים", 60, 500), ("ג'ינס", 100, 600),
-                          ("שמלה", 80, 900), ("נעלי ספורט", 150, 1000), ("סנדלים", 60, 500), ("מעיל", 200, 2000), ("סוודר", 80, 600)],
+    "clothing_footwear": [("גרביים", 15, 60), ("חולצה", 30, 600), ("חגורה", 30, 400), ("מכנסיים", 60, 800), ("ג'ינס", 100, 900),
+                          ("שמלה", 80, 1500), ("נעלי ספורט", 150, 1200), ("סנדלים", 60, 700), ("מעיל", 200, 2500), ("סוודר", 80, 900)],
     "other": [("ספר", 30, 150), ("צעצוע", 20, 400), ("משחק קופסה", 40, 300), ("מחבת", 50, 500), ("בושם", 100, 1000),
               ("משקפי שמש", 80, 1500), ("תיק", 100, 3000), ("אוזניות", 50, 2000), ("שעון יד", 200, 9000)],
 }
@@ -201,8 +201,17 @@ PERSONAS = {
 }
 
 
-def sample_persona(rng):
-    return {k: rng.choice(v) for k, v in PERSONAS.items()}
+PROTECTED_AGES = ["פנסיונרית בת 71", "בן 67", "עולה חדשה בת 30 (עברית לא מושלמת)"]
+
+
+def sample_persona(rng, facts=None):
+    p = {k: rng.choice(v) for k, v in PERSONAS.items()}
+    prot = (facts or {}).get("protected_consumer")
+    if prot is True:  # persona must agree with the fact (65+ / new immigrant)
+        p["age"] = rng.choice(PROTECTED_AGES)
+    elif prot is False:  # and must not contradict it
+        p["age"] = rng.choice([a for a in PERSONAS["age"] if a not in PROTECTED_AGES])
+    return p
 
 
 # Seeds for the non-deep classes: a short topic the writer expands into a story.
@@ -275,7 +284,7 @@ def sample_scenario(rng, issue_type, idx=0, p_missing=0.2):
         "deleted_fact": deleted,
         "product": product,
         "seed": seed,
-        "persona": sample_persona(rng),
+        "persona": sample_persona(rng, facts),
         "label": dec.to_dict(),
     }
 
