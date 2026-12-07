@@ -34,8 +34,8 @@ Wikisource is a consolidated copy, not the official gazette (Reshumot). A legal 
 | CARD-MIN | אסור לדרוש סכום מינימום לתשלום באשראי | חוק הגנת הצרכן, התשמ"א-1981, ס' 12א | yes | wikisource |
 | SUB-13D | ביטול עסקה מתמשכת: החוזה מסתיים תוך 3 ימי עסקים (6 בדואר רשום) | חוק הגנת הצרכן, התשמ"א-1981, ס' 13ד(ג) | yes | wikisource |
 | TERM-13A | עסקה לתקופה קצובה: הודעה מראש ואיסור חידוש אוטומטי | חוק הגנת הצרכן, התשמ"א-1981, ס' 13א | yes | wikisource |
-| TERM-EXT-30D | הארכה שסוכמה אחרי מועד ההודעה: אסור להעלות מחיר ב-30 הימים הראשונים | חוק הגנת הצרכן, התשמ"א-1981, ס' 13א | to check | protocol.co.il/fixed-term-transaction (secondary; subsection to check) |
-| TECH-HOURS | ביקור טכנאי רק בין 08:00 ל-19:00 (שישי וערב חג עד 13:00) | חוק הגנת הצרכן, התשמ"א-1981, ס' 18א(ג)(1א) | to check | chamber.org.il summary of 18א(ג)(1א) (secondary; to check) |
+| TERM-EXT-30D | הארכה שסוכמה אחרי מועד ההודעה: אסור להעלות מחיר ב-30 הימים הראשונים | חוק הגנת הצרכן, התשמ"א-1981, ס' 13א(ג)(2) | yes | wikisource (consolidated law); protocol.co.il |
+| TECH-HOURS | ביקור טכנאי רק בין 08:00 ל-19:00 (שישי וערב חג עד 13:00) | חוק הגנת הצרכן, התשמ"א-1981, ס' 18א(ג)(1א) | yes | wikisource (consolidated law); chamber.org.il |
 | TECH-18A | טכנאי: איחור של יותר משעתיים אסור; פיצוי 300/600 ש"ח מעבר ל-4/5 שעות | חוק הגנת הצרכן, התשמ"א-1981, ס' 18א | yes | wikisource |
 | SIGN | הודעה שאין ביטול חייבת לסייג שאינה חלה במקרים שקבע החוק | חוק הגנת הצרכן, התשמ"א-1981, ס' 2(ב2) | yes | wikisource |
 

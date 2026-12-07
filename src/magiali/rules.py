@@ -43,8 +43,8 @@ RULES = {
     "CARD-MIN": ("אסור לדרוש סכום מינימום לתשלום באשראי", f"{CPL}, ס' 12א", True),
     "SUB-13D": ("ביטול עסקה מתמשכת: החוזה מסתיים תוך 3 ימי עסקים (6 בדואר רשום)", f"{CPL}, ס' 13ד(ג)", True),
     "TERM-13A": ("עסקה לתקופה קצובה: הודעה מראש ואיסור חידוש אוטומטי", f"{CPL}, ס' 13א", True),
-    "TERM-EXT-30D": ("הארכה שסוכמה אחרי מועד ההודעה: אסור להעלות מחיר ב-30 הימים הראשונים", f"{CPL}, ס' 13א", False),
-    "TECH-HOURS": ("ביקור טכנאי רק בין 08:00 ל-19:00 (שישי וערב חג עד 13:00)", f"{CPL}, ס' 18א(ג)(1א)", False),
+    "TERM-EXT-30D": ("הארכה שסוכמה אחרי מועד ההודעה: אסור להעלות מחיר ב-30 הימים הראשונים", f"{CPL}, ס' 13א(ג)(2)", True),
+    "TECH-HOURS": ("ביקור טכנאי רק בין 08:00 ל-19:00 (שישי וערב חג עד 13:00)", f"{CPL}, ס' 18א(ג)(1א)", True),
     "TECH-18A": ("טכנאי: איחור של יותר משעתיים אסור; פיצוי 300/600 ש\"ח מעבר ל-4/5 שעות", f"{CPL}, ס' 18א", True),
     "SIGN": ("הודעה שאין ביטול חייבת לסייג שאינה חלה במקרים שקבע החוק", f"{CPL}, ס' 2(ב2)", True),
     "REFER": ("מצב להפניה בלבד", "", True),
@@ -348,8 +348,8 @@ SOURCES = {
     "STORE-REFUND": "wikisource (regulations); protocol.co.il",
     "VOUCHER-FACE": "Amendment 32 text, fs.knesset.gov.il/18/law/18_lsr_301142.pdf",
     "VOUCHER-CHANGE": "Amendment 32 text, fs.knesset.gov.il/18/law/18_lsr_301142.pdf",
-    "TERM-EXT-30D": "protocol.co.il/fixed-term-transaction (secondary; subsection to check)",
-    "TECH-HOURS": "chamber.org.il summary of 18א(ג)(1א) (secondary; to check)",
+    "TERM-EXT-30D": "wikisource (consolidated law); protocol.co.il",
+    "TECH-HOURS": "wikisource (consolidated law); chamber.org.il",
 }
 
 
@@ -378,7 +378,7 @@ def write_docs(path="docs/rules.md", ref_path="docs/referrals.md"):
            "", "| class | law / section | where to turn | verified |", "|---|---|---|---|"]
     for c, (law, contact, ok) in REFERRALS.items():
         ref.append(f"| {c} ({REFER_CLASSES[c]}) | {law} | {contact} | {'yes' if ok else 'to check'} |")
-    ref += ["", "## Out of domain", "", "| topic | where to turn |", "|---|---|"]
+    ref += ["", "## Out of domain", "", "Pointers to the responsible body only; these law names were not checked against the text.", "", "| topic | where to turn |", "|---|---|"]
     ref += [f"| {k} | {v} |" for k, v in OUT_OF_DOMAIN_BODIES.items()]
     open(ref_path, "w").write("\n".join(ref) + "\n")
 
