@@ -145,7 +145,8 @@ def sample_price_display(rng):
 
 def sample_shelf(rng):
     s = round(rng.choice([4.9, 9.9, 12.9, 19.9, 29.9, 49.9, 89.9, 149.9, 299.0]), 2)
-    r = round(s + rng.choice([-2, 0, 1, 3, 5, 10, 20]), 2) if rng.random() < 0.85 else s
+    # register never below shelf: nobody complains about paying less
+    r = round(s + rng.choice([0, 0, 1, 3, 5, 10, 20]), 2) if rng.random() < 0.85 else s
     return {"shelf_price": s, "register_price": max(r, 0.9),
             "business_response": rng.choice(["not_asked_yet", "refused", "refused", "agreed"])}
 
@@ -374,6 +375,11 @@ def contrast_of(rng, scn, tries=40):
             if not allowed:
                 continue
             nv = rng.choice([a for a in allowed if a != v])
+        if it == "SHELF_VS_REGISTER":  # keep it realistic: the register is never below the shelf price
+            if k == "register_price":
+                nv = max(nv, f["shelf_price"] or nv)
+            elif k == "shelf_price" and f.get("register_price") is not None:
+                nv = min(nv, f["register_price"])
         g = dict(f, **{k: nv})
         d = decide(it, g)
         if d.verdict != base and d.verdict != "MISSING_INFO":

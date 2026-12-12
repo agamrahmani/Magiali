@@ -43,7 +43,7 @@ def fact_line(it, k, v):
         return None
     if k in ("days_since_receipt", "days_since_purchase"):
         extra = " (ימים רגילים, לא שבת או חג)" if it in ("STORE_CANCEL", "NO_RETURNS_SIGN") else ""
-        return f"עברו {v} ימים{extra} מאז {'שהמוצר הגיע' if k == 'days_since_receipt' else 'הקנייה'} (אפשר לנסח בעקיפין, למשל תאריכים או 'לפני שבועיים')"
+        return f"עברו {v} ימים{extra} מאז {'שהמוצר הגיע' if k == 'days_since_receipt' else 'הקנייה'} (אפשר לנסח בעקיפין, למשל שני תאריכים, אבל מהסיפור חייב להיות אפשר לחשב בדיוק {v} ימים: בלי עיגול ובלי ביטויים כמו 'שבועיים וקצת', 'בערך' או 'לפני כמה ימים')"
     if k == "days_since_details_doc":
         return f"מסמך פרטי העסקה (אישור הזמנה עם כל פרטי העסקה) הגיע רק אחרי המוצר, לפני {v} ימים"
     if k == "price":
@@ -154,7 +154,12 @@ def render(scn) -> list[str]:
     elif it in ("DISTANCE_CANCEL", "DEFECT_CANCEL", "STORE_CANCEL", "NO_RETURNS_SIGN", "DELIVERY_DELAY"):
         lines.append("המוצר: בחר בעצמך מוצר שמתאים לסוג ולמחיר, ותגוון בין סיפורים")
     if it in DEEP_CLASSES:
-        lines.append("המצב: " + FRAME[it])
+        frame = FRAME[it]
+        f = scn["facts"]
+        if it == "SHELF_VS_REGISTER" and f.get("shelf_price") is not None and f.get("shelf_price") == f.get("register_price"):
+            frame = ("הכותב/ת חושב/ת שחויב/ה בקופה יותר ממה שהיה כתוב על המוצר/המדף (למשל זכר/ה מחיר אחר או התבלבל/ה עם מוצר דומה), "
+                     "אבל בקבלה המחיר זהה למחיר שעל המוצר. הכותב/ת מציין/ת את שני המספרים ושואל/ת אם מגיע לו/לה משהו")
+        lines.append("המצב: " + frame)
         for k in FACTS[it]:
             ln = fact_line(it, k, scn["facts"].get(k))
             if ln:
