@@ -57,7 +57,7 @@ Situations are easy to tell apart by their vocabulary. The contrast pairs show t
 2. **Compute the gold label** with the rule engine (`src/magiali/rules.py`, table in `docs/rules.md`). The LLM never decides the label.
 3. **Write the story** with an LLM (`prompts/story_system.txt` for the fixed rules, `prompts/story_user.txt` for each story) from the facts plus a persona (age, channel, tone, noise, length).
 4. **Quality control** (`src/magiali/qc.py`): length, label-leakage filter (legal terms, verdict words), near-duplicates, and an LLM judge (`prompts/fact_judge.txt`) that checks every fact is present and no deleted fact leaked.
-5. **Split** (`src/magiali/split.py`): for situations with a verdict, stories from the same fact set never cross train/val/test. Referral and out-of-scope classes have few fact sets and a constant verdict, so they are split story by story. Contrast-set fact sets are removed from train.
+5. **Split** (`src/magiali/split.py`): for situations with a verdict, stories with the same facts and the same product never cross train/val/test. The same facts with a different product can: 264 of the 437 test stories with a verdict (60%) share their facts with a training story. TF-IDF gets 89% of those verdicts right, and 58% on the 173 with new facts. Referral and out-of-scope classes have few fact sets and a constant verdict, so they are split story by story. The same holds for the contrast set, where 67 of 196 stories share their facts with a training story.
 6. **Contrast set**: pairs that differ in one fact and flip the verdict (Gardner et al., 2020).
 
 ## Output schema
