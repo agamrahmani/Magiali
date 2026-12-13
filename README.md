@@ -86,7 +86,7 @@ JUDGE=gemini ./run_pipeline.sh   # full run; Gemini spending stops at MAGIALI_BU
 ## Repository structure
 
 ```
-slides/        week-5 proposal deck, PPTX + PDF
+slides/        week-5 proposal and week-9 interim decks, PPTX + PDF
 src/magiali/   schema, rules, sampler, render, generate, llm, qc, split, eda, evaluate, baselines
 prompts/       story writer, fact judge, zero-shot classifier prompts
 docs/rules.md  rule table with sections and verification status
