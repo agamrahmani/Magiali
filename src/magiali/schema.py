@@ -85,6 +85,7 @@ FACTS = {
         "business_response": ("enum", BUSINESS_RESPONSES_CANCEL, "תגובת העסק"),
         "fee_amount": ("int", None, "דמי ביטול שנגבו בשקלים"),
         "refund_days_waited": ("int", None, "ימים שמחכים להחזר"),
+        "plan_in_days": ("int", None, "בעוד כמה ימים הכותב/ת מתכנן/ת לפנות לעסק (לא משנה את התשובה, רק את העצה)"),
     },
     "DEFECT_CANCEL": {
         "issue": ("enum", ["defect", "mismatch"], "פגם או אי-התאמה להזמנה"),
@@ -102,6 +103,8 @@ FACTS = {
         "business_response": ("enum", BUSINESS_RESPONSES_CANCEL, "תגובת העסק"),
         "fee_amount": ("int", None, "דמי ביטול שנגבו בשקלים"),
         "refund_days_waited": ("int", None, "ימי עסקים שמחכים להחזר"),
+        "plan_in_days": ("int", None, "בעוד כמה ימים הכותב/ת מתכנן/ת לפנות לעסק (לא משנה את התשובה, רק את העצה)"),
+        "on_sale": ("bool", None, "המוצר נקנה במבצע או בסייל (לא משנה את התשובה: אין בתקנות חריג למבצעים)"),
     },
     "CREDIT_VOUCHER": {
         "validity_months": ("int", None, "תוקף השובר בחודשים"),
@@ -157,6 +160,8 @@ FACTS = {
         "packaging_unopened": ("bool", None, "המוצר באריזה המקורית שלא נפתחה (למוצר מסוג 'אחר')"),
         "sign_mentions_legal_exceptions": ("bool", None, "השלט מבהיר שזה לא חל במקרים שהחוק קובע"),
         "business_response": ("enum", ["not_asked_yet", "refused", "agreed"], "תגובת העסק"),
+        "plan_in_days": ("int", None, "בעוד כמה ימים הכותב/ת מתכנן/ת לפנות לעסק (לא משנה את התשובה, רק את העצה)"),
+        "on_sale": ("bool", None, "המוצר נקנה במבצע או בסייל (לא משנה את התשובה: אין בתקנות חריג למבצעים)"),
     },
     "DELIVERY_DELAY": {
         "delivery_kind": ("enum", ["late_date", "timed_slot"], "איחור במועד האספקה שנקבע, או המתנה למשלוח שתואם לשעה"),

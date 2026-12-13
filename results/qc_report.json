@@ -1,7 +1,8 @@
 {
-  "input": 30,
-  "kept": 27,
+  "input": 4278,
+  "kept": 4274,
   "removed": {
-    "near_duplicate": 3
+    "real_brand": 3,
+    "leakage": 1
   }
 }

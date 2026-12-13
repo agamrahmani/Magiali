@@ -1,0 +1,146 @@
+{
+  "majority": {
+    "n": 522,
+    "issue_acc": 0.06896551724137931,
+    "issue_macro_f1": 0.004449388209121246,
+    "verdict_acc": 0.30434782608695654,
+    "verdict_macro_f1": 0.11666666666666667,
+    "verdict_macro_f1_ci95": [
+      0.10344827586206896,
+      0.12966101694915255
+    ],
+    "violated_f1": 0.4666666666666667,
+    "per_verdict_f1": {
+      "BUSINESS_VIOLATED": 0.4666666666666667,
+      "ENTITLED": 0.0,
+      "NOT_ENTITLED": 0.0,
+      "MISSING_INFO": 0.0
+    },
+    "end_to_end_acc": 0.022988505747126436,
+    "verdict_confusion": [
+      [
+        133,
+        0,
+        0,
+        0
+      ],
+      [
+        85,
+        0,
+        0,
+        0
+      ],
+      [
+        102,
+        0,
+        0,
+        0
+      ],
+      [
+        117,
+        0,
+        0,
+        0
+      ]
+    ],
+    "contrast_n_pairs": 98,
+    "contrast_item_acc": 0.45918367346938777,
+    "contrast_pair_acc": 0.0
+  },
+  "keywords": {
+    "n": 522,
+    "issue_acc": 0.5459770114942529,
+    "issue_macro_f1": 0.28842059232278056,
+    "verdict_acc": 0.30434782608695654,
+    "verdict_macro_f1": 0.22042802477585086,
+    "verdict_macro_f1_ci95": [
+      0.19208427939304776,
+      0.24787972201765304
+    ],
+    "violated_f1": 0.44816053511705684,
+    "per_verdict_f1": {
+      "BUSINESS_VIOLATED": 0.44816053511705684,
+      "ENTITLED": 0.39751552795031053,
+      "NOT_ENTITLED": 0.036036036036036036,
+      "MISSING_INFO": 0.0
+    },
+    "end_to_end_acc": 0.19731800766283525,
+    "verdict_confusion": [
+      [
+        67,
+        60,
+        3,
+        0
+      ],
+      [
+        16,
+        64,
+        4,
+        0
+      ],
+      [
+        30,
+        63,
+        2,
+        0
+      ],
+      [
+        53,
+        50,
+        0,
+        0
+      ]
+    ],
+    "contrast_n_pairs": 98,
+    "contrast_item_acc": 0.4030612244897959,
+    "contrast_pair_acc": 0.09183673469387756
+  },
+  "tfidf": {
+    "n": 522,
+    "issue_acc": 0.9980842911877394,
+    "issue_macro_f1": 0.9990664993093357,
+    "verdict_acc": 0.7665903890160183,
+    "verdict_macro_f1": 0.7680318745855831,
+    "verdict_macro_f1_ci95": [
+      0.7249799486658217,
+      0.8063969176359714
+    ],
+    "violated_f1": 0.7481481481481481,
+    "per_verdict_f1": {
+      "BUSINESS_VIOLATED": 0.7481481481481481,
+      "ENTITLED": 0.7934782608695652,
+      "NOT_ENTITLED": 0.7156862745098039,
+      "MISSING_INFO": 0.8148148148148148
+    },
+    "end_to_end_acc": 0.8045977011494253,
+    "verdict_confusion": [
+      [
+        101,
+        5,
+        19,
+        8
+      ],
+      [
+        8,
+        73,
+        2,
+        2
+      ],
+      [
+        16,
+        12,
+        73,
+        1
+      ],
+      [
+        12,
+        9,
+        8,
+        88
+      ]
+    ],
+    "contrast_n_pairs": 98,
+    "contrast_item_acc": 0.6683673469387755,
+    "contrast_pair_acc": 0.42857142857142855
+  }
+}

@@ -136,6 +136,14 @@ def r_defect(f):
     return _d("ENTITLED", "DEFECT-NOFEE", "מגיע ביטול בלי דמי ביטול")
 
 
+STORE_RULE = {"clothing_footwear": "STORE-CLOTH-2D", "other": "STORE-PKG-14D", "jewelry": "STORE-JEWEL-2D"}
+
+
+def _store_rule(f):
+    """The regulation that fits the product kind."""
+    return STORE_RULE.get(f.get("product_category"), "STORE-14D")
+
+
 def _store_right(f, need_tag=True):
     """Returns None if a right exists, else a Decision explaining why not."""
     exc = f.get("product_exception") or "none"
@@ -159,10 +167,10 @@ def _store_right(f, need_tag=True):
     if price is not None and price <= 50:
         return _d("NOT_ENTITLED", "STORE-50", "עסקה עד 50 ש\"ח אינה ניתנת לביטול")
     if f.get("used_or_damaged") is True:
-        return _d("NOT_ENTITLED", "STORE-14D", "המוצר היה בשימוש או נפגע")
+        return _d("NOT_ENTITLED", _store_rule(f), "המוצר היה בשימוש או נפגע")
     days = f.get("days_since_purchase")
     if days is None:
-        return _d("MISSING_INFO", "STORE-14D", missing=["days_since_purchase"])
+        return _d("MISSING_INFO", _store_rule(f), missing=["days_since_purchase"])
     if cat == "clothing_footwear":
         if days > 2:
             return _d("NOT_ENTITLED", "STORE-CLOTH-2D", "בביגוד הזכות היא עד סוף היום השני")
@@ -178,7 +186,7 @@ def _store_right(f, need_tag=True):
             return _d("NOT_ENTITLED", "STORE-JEWEL-2D", "בתכשיט הזכות היא עד סוף היום השני")
         return None
     if days > 14:
-        return _d("NOT_ENTITLED", "STORE-PKG-14D" if cat == "other" else "STORE-14D", "עברו יותר מ-14 יום")
+        return _d("NOT_ENTITLED", _store_rule(f), "עברו יותר מ-14 יום")
     return None
 
 
@@ -186,9 +194,7 @@ def r_store(f):
     no = _store_right(f)
     if no is not None:
         return no
-    cat = f.get("product_category")
-    rid = {"clothing_footwear": "STORE-CLOTH-2D", "other": "STORE-PKG-14D", "jewelry": "STORE-JEWEL-2D"}.get(cat, "STORE-14D")
-    return _entitled_cancel_outcome(f, rid, refund_limit_days=7, fee_rule="STORE-FEE", refund_rule="STORE-REFUND")
+    return _entitled_cancel_outcome(f, _store_rule(f), refund_limit_days=7, fee_rule="STORE-FEE", refund_rule="STORE-REFUND")
 
 
 def r_voucher(f):
@@ -307,15 +313,20 @@ def r_technician(f):
 
 
 def r_sign(f):
-    if f.get("sign_mentions_legal_exceptions") is False:
-        return _d("BUSINESS_VIOLATED", "SIGN", "שלט 'אין החזרות' בלי הסייג שהחוק קובע אסור, והזכות שבחוק עדיין קיימת")
     g = dict(f, product_exception="none", has_tag=True, packaging_unopened=f.get("packaging_unopened", False))
     no = _store_right(g, need_tag=False)
+    if f.get("sign_mentions_legal_exceptions") is False:
+        txt = "שלט 'אין החזרות' בלי הסייג שהחוק קובע אסור"
+        if no is None:
+            txt += ", והזכות להחזיר את המוצר עדיין קיימת"
+        elif no.verdict == "NOT_ENTITLED":
+            txt += ". אבל את המוצר הזה כבר אי אפשר להחזיר לפי החוק: " + no.remedy
+        return _d("BUSINESS_VIOLATED", "SIGN", txt)
     if no is not None:
         return no
     if (f.get("business_response") or "not_asked_yet") == "refused":
-        return _d("BUSINESS_VIOLATED", "STORE-14D", "השלט לא מבטל את הזכות שבחוק; לדרוש ביטול")
-    return _d("ENTITLED", "STORE-14D", "למרות השלט, החוק נותן זכות ביטול")
+        return _d("BUSINESS_VIOLATED", _store_rule(f), "השלט לא מבטל את הזכות שבחוק; לדרוש ביטול")
+    return _d("ENTITLED", _store_rule(f), "למרות השלט, החוק נותן זכות ביטול")
 
 
 def r_delivery(f):
@@ -368,9 +379,45 @@ ENGINE = {
 assert set(ENGINE) == set(DEEP_CLASSES)
 
 
+def days_left(issue_type, f):
+    """Days from today until the last day to cancel (0 = today is the last day), or None if unknown.
+    The verdict always describes the day the story is written."""
+    if issue_type == "DISTANCE_CANCEL":
+        days = f.get("days_since_receipt")
+        if days is None:
+            return None
+        ends = [14 - days]
+        if f.get("days_since_details_doc") is not None:
+            ends.append(14 - f["days_since_details_doc"])
+        if f.get("protected_consumer") and f.get("had_phone_conversation"):
+            ends.append(120 - days)
+        return max(ends)
+    if issue_type in ("STORE_CANCEL", "NO_RETURNS_SIGN") and f.get("days_since_purchase") is not None:
+        return (2 if f.get("product_category") in ("clothing_footwear", "jewelry") else 14) - f["days_since_purchase"]
+    return None
+
+
+def _deadline_advice(left, plan):
+    if left == 0:
+        txt = "היום הוא היום האחרון לביטול"
+    elif left == 1:
+        txt = "מחר הוא היום האחרון לביטול"
+    else:
+        txt = f"נשארו עוד {left} ימים לביטול"
+    if plan is not None:
+        txt += ". לא לחכות ליום שתוכנן: עד אז המועד יעבור" if plan > left else ". התוכנית לפנות עדיין בתוך הזמן"
+    return txt
+
+
 def decide(issue_type: str, facts: dict) -> Decision:
     if issue_type in ENGINE:
-        return ENGINE[issue_type](facts or {})
+        f = facts or {}
+        d = ENGINE[issue_type](f)
+        if d.verdict == "ENTITLED" and f.get("business_response") == "not_asked_yet":
+            left = days_left(issue_type, f)
+            if left is not None:
+                d.remedy += ". " + _deadline_advice(left, f.get("plan_in_days"))
+        return d
     from .referrals import referral
     section, contact = referral(issue_type)
     remedy = "מצב להפניה: " + REFER_CLASSES.get(issue_type, OTHER_CLASSES.get(issue_type, issue_type)) + ". " + contact
@@ -405,6 +452,8 @@ def write_docs(path="docs/rules.md", ref_path="docs/referrals.md"):
     out += ["", "## Known simplifications", "",
             "- Clothing and jewelry (2 days excluding rest days), subscriptions (3/6 business days) and in-store refunds (7 business days): the generator states the count already in the right unit, so the engine compares numbers only.",
             "- 4 calendar months for protected consumers are modelled as 120 days; the generator avoids days 121-123.",
+            "- The verdict describes the day the story is written. A plan to contact the business later (plan_in_days) never changes the verdict, only the advice (last day to cancel).",
+            "- Buying on sale (on_sale) never changes the verdict: the 2010 regulations have no exception for discounted goods.",
             "- Fixed-term deals ending within 4 months of signing (no notice needed) are not modelled.",
             "- Statutory damages a court may award (e.g. for continued billing after cancellation) are not part of the verdict.",
             ""]

@@ -3,7 +3,7 @@
 שדות:
 - "issue_type": אחת מהמחלקות הבאות (המזהה באנגלית):
 {classes}
-- "verdict": אחת מ: BUSINESS_VIOLATED (העסק עבר על החוק), ENTITLED (מגיע לך, והעסק עוד לא עשה משהו אסור), NOT_ENTITLED (אין זכות), MISSING_INFO (חסר פרט כדי להכריע), REFER (אם issue_type אינו אחד מ-11 המצבים הראשונים).
+- "verdict": אחת מ: BUSINESS_VIOLATED (העסק עבר על החוק), ENTITLED (מגיע לך, והעסק עוד לא עשה משהו אסור), NOT_ENTITLED (אין זכות), MISSING_INFO (חסר פרט כדי להכריע), REFER (אם issue_type אינו אחד מ-12 המצבים הראשונים).
 - "missing_facts": רשימת הפרטים שחסרים כדי להכריע (ריקה אם אין).
 
 סיפור:

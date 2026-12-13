@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import argparse
 
-from .generate import ROOT, build_prompt, read_jsonl
+from .generate import ROOT, build_prompt, read_jsonl, system_prompt
 from .schema import ALL_CLASSES
 
 
@@ -25,7 +25,7 @@ def main():
     ap.add_argument("--test-items", type=int, default=800)
     a = ap.parse_args()
     rows = read_jsonl(a.scenarios) + read_jsonl(a.contrast)
-    gin = sum(toks(build_prompt(r)) for r in rows)
+    gin = sum(toks(system_prompt() + build_prompt(r)) for r in rows)
     gout = len(rows) * a.story_tokens
     judge_tpl = (ROOT / "prompts" / "fact_judge.txt").read_text(encoding="utf-8")
     jin = len(rows) * (toks(judge_tpl) + a.story_tokens + 150)

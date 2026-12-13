@@ -15,14 +15,24 @@ import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-from .render import forbidden, render
-from .sampler import contrast_of, sample_dataset
+from .render import forbidden, render, reveals_time
+from .sampler import contrast_of, gender, sample_dataset
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# flash-lite sometimes drops Arabic, Cyrillic or Latin letters into Hebrew words ("הזמنت", "עצmi")
-FOREIGN = re.compile(r"[\u0600-\u06FF\u0400-\u04FF]|[\u05D0-\u05EA][A-Za-z]|[A-Za-z][\u05D0-\u05EA]")
+# flash-lite sometimes drops letters of other scripts into Hebrew words: any letter that is not Hebrew is out
+FOREIGN = re.compile(r"[^\W\d_\u05D0-\u05EA\u0591-\u05C7]")
+BAD_WORDS = re.compile(r"(?<![א-ת])(אלן|דבע|מרגיח|מפגר(ת|ים)?|איוש)(?![א-ת])")  # misspelled "אהלן", slurs, glitches seen in the pilot
+LEAK = re.compile(r"הגנת הצרכן|סעיף|תקנ(ה|ות)|עבר(ו)? על החוק|הפר(ו)? את החוק|לפי החוק|החוק קובע|זכאי לפי|BUSINESS_|ENTITLED|MISSING")
+BRANDS = re.compile(r"(?<![א-ת])[ובלמשהכ]{0,2}(שאנל|גוצ'י|פראדה|דיור|הרמס|רולקס|קרטייה|טיפאני|פנדורה|לואי ויטון|ורסאצ'ה|ברברי|נייקי|אדידס|פומה|ריבוק|קרוקס|בירקנשטוק|זארה|קסטרו|פוקס הום|איקאה|"
+                    r"אייפון|אייפד|איירפודס|מקבוק|סמסונג|גלקסי|שיאומי|סוני|פלייסטיישן|נינטנדו|דייסון|בוש|סימנס|אלקטרולוקס|קיצ'ן ?אייד|קנווד|נספרסו|תמי ?4|נטפליקס|ספוטיפיי|דיסני|דואולינגו|"
+                    r"אמזון|עלי ?אקספרס|שיין|הולמס פלייס|סופר ?פארם|רמי לוי|שופרסל|מונטבלאן|לגו|נינג'ה|סודה ?סטרים|ריי ?באן|מגימיקס|אומגה|טיסו|קטאן|של אפל)(?![א-ת])")
 WRITER_TEMPERATURE = 0.7  # pilot: 0.95 -> 30% foreign-script stories, 0.7 -> 13%
+
+
+def broken(scn, story) -> bool:
+    """Problems the code can see by itself: the story is written again."""
+    return bool(any(rx.search(story) for rx in (FOREIGN, BAD_WORDS, LEAK)) or (scn["issue_type"] != "OFF_TOPIC" and BRANDS.search(story)) or reveals_time(scn, story))
 
 
 def read_jsonl(p):
@@ -37,18 +47,31 @@ def write_jsonl(rows, p, mode="w"):
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
 
 
+def system_prompt() -> str:
+    return (ROOT / "prompts" / "story_system.txt").read_text(encoding="utf-8")
+
+
 def build_prompt(scn) -> str:
-    tpl = (ROOT / "prompts" / "story_writer.txt").read_text(encoding="utf-8")
-    fb = forbidden(scn)
-    fb_block = ("- אסור שהסיפור יזכיר או ירמוז על: " + "; ".join(fb)
-                + ". לא במפורש ולא בעקיפין: בלי ביטויים כלליים שמסגירים אותו (כמו 'כבר שבועות', 'כמו תמיד בכרטיס', 'מעבר לתאריך'). "
-                  "הקורא לא אמור להיות מסוגל לנחש את הפרט הזה.") if fb else ""
-    if scn["issue_type"] == "OFF_TOPIC":
-        fb_block += "\n- זו שאלה כללית שאין בה שום בעיה עם עסק, קנייה, החזרה או חיוב. אל תוסיף בעיה כזו."
-    elif scn.get("seed"):
-        fb_block += "\n- הסיפור עוסק רק בנושא שלמטה. אל תוסיף בעיה צרכנית אחרת (ביטול קנייה, מחיר, מנוי וכו')."
-    p = scn["persona"]
-    return tpl.format(forbidden_block=fb_block, facts="\n".join(f"- {x}" for x in render(scn)), **p)
+    """User prompt of one story. The fixed rules are in prompts/story_system.txt."""
+    tpl = (ROOT / "prompts" / "story_user.txt").read_text(encoding="utf-8")
+    p, it, notes = scn["persona"], scn["issue_type"], []
+    if scn["facts"]:
+        *facts, concern = render(scn)
+        concern = concern.removeprefix("מה מטריד את הכותב/ת: ")
+    else:
+        facts, concern = render(scn), "הנושא שמופיע למעלה"
+        if it == "OFF_TOPIC":
+            notes.append("זו שאלה כללית שאין בה שום בעיה עם עסק, קנייה, החזרה או חיוב. אל תוסיף בעיה כזו.")
+        else:
+            notes.append("הסיפור עוסק רק בנושא שלמעלה. אל תוסיף בעיה צרכנית אחרת (ביטול קנייה, מחיר, מנוי וכו').")
+        notes.append("נמסר כאן רק נושא, ולכן מותר להוסיף פרטים יומיומיים כדי שההודעה תהיה טבעית, כל עוד הנושא המרכזי לא משתנה. זה חריג לכלל שאין להוסיף מידע.")
+    if p.get("question"):
+        concern += f". כיוון השאלה: {p['question']}. דוגמה לרוח השאלה, לא להעתיק: \"{p['closer']}\""
+    if forbidden(scn):
+        notes.append("אסור לכתוב או לרמוז: " + "; ".join(forbidden(scn)) + ". הקורא לא אמור להיות מסוגל לנחש את זה.")
+    return tpl.format(age=p["age"], gender=gender(p["age"]), platform=p["channel"], tone=p["tone"], writing_style=p["noise"],
+                      opening_style=p["opening"], length=p["length"], facts="\n".join(f"* {x}" for x in facts),
+                      user_concern=concern, notes="\n" + "\n".join(notes) + "\n" if notes else "")
 
 
 def cmd_sample(a):
@@ -87,8 +110,8 @@ class TemplateWriter:
     and as the 'template' arm of the generation comparison (expected: too easy)."""
     provider, model = "template", "v1"
 
-    def __call__(self, prompt):
-        facts = [l[2:] for l in prompt.split("חייב להופיע:")[1].splitlines() if l.startswith("- ")]
+    def __call__(self, prompt, system=None):
+        facts = [l[2:] for l in prompt.split("שחייבות להופיע בהודעה:")[1].splitlines() if l.startswith("* ")]
         facts = [f.split(" (")[0].replace("המצב: ", "") for f in facts]
         return "שלום, " + ". ".join(facts) + ". מה אני יכול/ה לעשות?"
 
@@ -99,6 +122,7 @@ def cmd_write(a):
     else:
         from .llm import LLM
         llm = LLM(a.provider, a.model, temperature=WRITER_TEMPERATURE)
+    system = system_prompt()
     scn = read_jsonl(a.scenarios)
     done = {r["scenario_id"] for r in read_jsonl(a.out)} if Path(a.out).exists() else set()
     todo = [s for s in scn if s["scenario_id"] not in done]
@@ -122,10 +146,10 @@ def cmd_write(a):
 
     def work(s):
         prompt = build_prompt(s)
-        story = llm(prompt)
+        story = llm(prompt, system=system)
         tries = 1
-        while FOREIGN.search(story) and tries < 3:  # rewrite up to twice
-            story, tries = llm(prompt), tries + 1
+        while broken(s, story) and tries < 3:  # rewrite up to twice
+            story, tries = llm(prompt, system=system), tries + 1
         return dict(s, story=story, writer=f"{llm.provider}/{llm.model}", attempts=tries)
 
     n = 0

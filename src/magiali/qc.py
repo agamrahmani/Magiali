@@ -19,10 +19,10 @@ import time
 from collections import Counter
 from pathlib import Path
 
-from .generate import FOREIGN, ROOT, read_jsonl, write_jsonl
-from .render import forbidden, render
+from .generate import BAD_WORDS, BRANDS, FOREIGN, LEAK, ROOT, read_jsonl, write_jsonl
+from .render import forbidden, render, reveals_time, time_checks
+from .schema import DEEP_CLASSES
 
-LEAK = re.compile(r"הגנת הצרכן|סעיף|תקנ(ה|ות)|עבר(ו)? על החוק|הפר(ו)? את החוק|לפי החוק|החוק קובע|זכאי לפי|BUSINESS_|ENTITLED|MISSING")
 
 
 LATIN_WORDS = re.compile(r"[A-Za-z]{3,}")
@@ -50,6 +50,9 @@ def run(rows, judge=None, dup_thr=0.75, judge_model=None):
         if FOREIGN.search(st):  # writer glitch: Arabic/Cyrillic/Latin letters inside Hebrew text
             reasons["foreign_script"] += 1
             continue
+        if BAD_WORDS.search(st):
+            reasons["bad_word"] += 1
+            continue
         if len(LATIN_WORDS.findall(st)) > 3:  # English planning notes ("Draft", "Sentence 4")
             reasons["english_planning_text"] += 1
             continue
@@ -58,6 +61,12 @@ def run(rows, judge=None, dup_thr=0.75, judge_model=None):
             continue
         if LEAK.search(st):
             reasons["leakage"] += 1
+            continue
+        if r["issue_type"] != "OFF_TOPIC" and BRANDS.search(st):
+            reasons["real_brand"] += 1
+            continue
+        if reveals_time(r, st):
+            reasons["time_revealed"] += 1
             continue
         sh = shingles(st)
         prev = by_class.setdefault(r["issue_type"], [])
@@ -71,34 +80,45 @@ def run(rows, judge=None, dup_thr=0.75, judge_model=None):
     return kept, reasons
 
 
+JUDGE_REASONS = ["contradicts", "time_wrong", "forbidden_revealed", "extra", "bad_hebrew"]
+
+
+def judge_prompt(r):
+    tpl = (ROOT / "prompts" / "fact_judge.txt").read_text(encoding="utf-8")
+    bullets = lambda xs: "\n".join(f"- {x}" for x in xs) or "(אין)"
+    scope = ("" if r["issue_type"] in DEEP_CLASSES else
+             "ההודעה הזו משמשת רק לזיהוי הנושא, ואין לה תשובה משפטית. תגובה של העסק, סכומים וזמנים שנוספו מותרים. "
+             "extra=true רק אם הבעיה המרכזית בהודעה כבר אינה הנושא שברשימה.")
+    return tpl.format(scope=scope, story=r["story"], facts="\n".join(f"{i}. {x}" for i, x in enumerate(render(r), 1)),
+                      times=bullets(time_checks(r)), forbidden=bullets(forbidden(r)))
+
+
+def judge_one(llm, r):
+    """Returns (reasons, explanation); an empty list of reasons means the story passed."""
+    from .llm import parse_json
+    for attempt in range(3):  # 503 overload or broken JSON: retry
+        try:
+            j = parse_json(llm(judge_prompt(r), json_mode=True))
+            break
+        except Exception:
+            if attempt == 2:
+                return ["error"], ""
+            time.sleep(5 * (attempt + 1))
+    why = ["missing_fact"] if j.get("missing") else []
+    return why + [k for k in JUDGE_REASONS if j.get(k)], f"{j.get('missing') or ''} {j.get('reason', '')}".strip()
+
+
 def judge_filter(rows, provider, reasons, model=None):
     from concurrent.futures import ThreadPoolExecutor
-    from .llm import LLM, parse_json
+    from .llm import LLM
     llm = LLM(provider, model=model, temperature=0.0, max_tokens=300)
-    tpl = (ROOT / "prompts" / "fact_judge.txt").read_text(encoding="utf-8")
 
     def check(r):
-        facts, fb = render(r), forbidden(r)
-        prompt = tpl.format(story=r["story"], facts="\n".join(f"- {x}" for x in facts),
-                            forbidden="\n".join(f"- {x}" for x in fb) or "(אין)")
-        for attempt in range(3):  # 503 overload: retry
-            try:
-                j = parse_json(llm(prompt, json_mode=True))
-                break
-            except Exception:
-                if attempt == 2:
-                    return r, "judge_error"
-                time.sleep(5 * (attempt + 1))
-        if not all(j.get("present", [True])):
-            return r, "judge_missing_fact"
-        if any(j.get("forbidden_revealed", [])):
-            return r, "judge_revealed_deleted_fact"
-        if j.get("extra_decisive_fact"):
-            return r, "judge_extra_fact"
-        return r, None
+        why, _ = judge_one(llm, r)
+        return r, "judge_" + why[0] if why else None
 
     out = []
-    with ThreadPoolExecutor(4) as ex:
+    with ThreadPoolExecutor(16) as ex:
         for r, why in ex.map(check, rows):
             if why:
                 reasons[why] += 1

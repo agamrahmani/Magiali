@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import ssl
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -21,6 +22,38 @@ DEFAULT_MODELS = {
 }
 KEY_ENV = {"gemini": "GEMINI_API_KEY", "openai": "OPENAI_API_KEY",
            "anthropic": "ANTHROPIC_API_KEY", "openrouter": "OPENROUTER_API_KEY"}
+
+
+# Hard spending limit for paid Gemini calls, summed over every run (results/spend.json).
+PRICES = {"gemini-3.8-flash": (0.75, 3.75)}  # USD per 1M tokens (input, output including thinking)
+BUDGET = float(os.environ.get("MAGIALI_BUDGET", 19))
+LEDGER = os.environ.get("MAGIALI_LEDGER", "results/spend.json")
+_LOCK = threading.Lock()
+
+
+class BudgetExceeded(SystemExit):
+    """Not an Exception on purpose: no retry loop may swallow it."""
+
+
+def spent():
+    return json.load(open(LEDGER))["usd"] if os.path.exists(LEDGER) else 0.0
+
+
+def _record(model, tin, tout):
+    pin, pout = PRICES.get(model, (5, 25))  # unknown model: assume expensive
+    with _LOCK:
+        d = json.load(open(LEDGER)) if os.path.exists(LEDGER) else {"usd": 0.0, "calls": 0, "in": 0, "out": 0}
+        d = {"usd": d["usd"] + (tin * pin + tout * pout) / 1e6, "calls": d["calls"] + 1, "in": d["in"] + tin, "out": d["out"] + tout}
+        os.makedirs(os.path.dirname(LEDGER) or ".", exist_ok=True)
+        with open(LEDGER + ".tmp", "w") as fh:
+            json.dump(d, fh)
+        os.replace(LEDGER + ".tmp", LEDGER)
+
+
+def _check_budget():
+    with _LOCK:
+        if spent() >= BUDGET - 0.1:  # margin for calls already in flight
+            raise BudgetExceeded(f"budget reached: {spent():.2f} of {BUDGET} USD. Stopped.")
 
 
 def _load_dotenv(path=".env"):
@@ -61,10 +94,10 @@ class LLM:
         if not self.key:
             raise SystemExit(f"Missing {env}. Put it in .env (git-ignored) or export it.")
 
-    def __call__(self, prompt: str, json_mode=False, retries=5) -> str:
+    def __call__(self, prompt: str, json_mode=False, retries=5, system=None) -> str:
         for attempt in range(retries):
             try:
-                return self._call(prompt, json_mode)
+                return self._call(prompt, json_mode, system)
             except urllib.error.HTTPError as e:
                 body = e.read()
                 if e.code == 429 and b"PerDay" in body:
@@ -79,7 +112,7 @@ class LLM:
                 raise
         raise RuntimeError("unreachable")
 
-    def _call(self, prompt, json_mode):
+    def _call(self, prompt, json_mode, system=None):
         if self.provider == "gemini":
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
             cfg = {"temperature": self.temperature, "maxOutputTokens": self.max_tokens}
@@ -92,8 +125,15 @@ class LLM:
                 # otherwise the story is cut off or contains English planning text.
                 cfg["thinkingConfig"] = {"thinkingLevel": "low"}
                 cfg["maxOutputTokens"] = max(self.max_tokens, 4096)
-            out = _post(url, {"x-goog-api-key": self.key},
-                        {"contents": [{"role": "user", "parts": [{"text": prompt}]}], "generationConfig": cfg})
+            body = {"contents": [{"role": "user", "parts": [{"text": prompt}]}], "generationConfig": cfg}
+            if system:
+                body["systemInstruction"] = {"parts": [{"text": system}]}
+            _check_budget()
+            out = _post(url, {"x-goog-api-key": self.key}, body)
+            u = out.get("usageMetadata") or {}
+            _record(self.model, u.get("promptTokenCount", 0), u.get("candidatesTokenCount", 0) + u.get("thoughtsTokenCount", 0))
+            self.usage["in"] += u.get("promptTokenCount", 0)
+            self.usage["out"] += u.get("candidatesTokenCount", 0) + u.get("thoughtsTokenCount", 0)
             cand = out["candidates"][0]
             if cand.get("finishReason") not in (None, "STOP"):
                 raise RuntimeError(f"truncated output (finishReason={cand.get('finishReason')})")
@@ -101,7 +141,7 @@ class LLM:
             return "".join(parts).strip()
         if self.provider in ("openai", "openrouter"):
             body = {"model": self.model, "temperature": self.temperature, "max_tokens": self.max_tokens,
-                    "messages": [{"role": "user", "content": prompt}]}
+                    "messages": ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": prompt}]}
             if json_mode:
                 body["response_format"] = {"type": "json_object"}
             url = ("https://openrouter.ai/api/v1/chat/completions" if self.provider == "openrouter"
@@ -113,7 +153,7 @@ class LLM:
             return out["choices"][0]["message"]["content"].strip()
         if self.provider == "anthropic":
             body = {"model": self.model, "temperature": self.temperature, "max_tokens": self.max_tokens,
-                    "messages": [{"role": "user", "content": prompt}]}
+                    "messages": [{"role": "user", "content": prompt}], **({"system": system} if system else {})}
             out = _post("https://api.anthropic.com/v1/messages",
                         {"x-api-key": self.key, "anthropic-version": "2023-06-01"}, body)
             return out["content"][0]["text"].strip()

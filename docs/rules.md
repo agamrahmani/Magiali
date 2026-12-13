@@ -45,5 +45,7 @@ Wikisource is a consolidated copy, not the official gazette (Reshumot). A legal 
 
 - Clothing and jewelry (2 days excluding rest days), subscriptions (3/6 business days) and in-store refunds (7 business days): the generator states the count already in the right unit, so the engine compares numbers only.
 - 4 calendar months for protected consumers are modelled as 120 days; the generator avoids days 121-123.
+- The verdict describes the day the story is written. A plan to contact the business later (plan_in_days) never changes the verdict, only the advice (last day to cancel).
+- Buying on sale (on_sale) never changes the verdict: the 2010 regulations have no exception for discounted goods.
 - Fixed-term deals ending within 4 months of signing (no notice needed) are not modelled.
 - Statutory damages a court may award (e.g. for continued billing after cancellation) are not part of the verdict.

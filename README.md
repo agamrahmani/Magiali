@@ -28,15 +28,36 @@ Training data is generated synthetically, label-first: rule table → sampled sc
 ## Status (interim, week 9)
 
 - Week 5: proposal slides in `slides/week5-proposal/`.
-- Week 9 (in progress): label-first data generation pipeline, rule engine with unit tests, quality control, group-aware splits, EDA and baselines.
+- Week 9: label-first data generation pipeline, rule engine with unit tests, quality control, group-aware splits, EDA and baselines.
+
+### Dataset
+
+| Part | Stories | Use |
+|---|---|---|
+| train | 3,201 | training |
+| val | 551 | tuning |
+| test | 522 | final evaluation |
+| contrast | 196 (98 pairs) | pairs that differ in one fact and flip the verdict |
+
+The stories are synthetic, written by Gemini 3.8 Flash and checked by automatic filters and an LLM judge. A manual read of 200 random stories found no wrong label and a few awkward sentences. 6 of 4,476 stories were removed. To browse them, download and open `results/all_stories.html` (Hebrew).
+
+### Baselines (test set)
+
+| Model | Situation accuracy | Verdict macro-F1 | End-to-end accuracy | Contrast pairs fully correct |
+|---|---|---|---|---|
+| Majority class | 0.069 | 0.117 | 0.023 | 0.000 |
+| Keywords | 0.546 | 0.220 | 0.197 | 0.092 |
+| TF-IDF | 0.998 | 0.768 | 0.805 | 0.429 |
+
+Situations are easy to tell apart by their vocabulary. The contrast pairs show the gap: a word-based model gets both stories right in only 43% of the pairs.
 
 ## How the data is generated (label-first)
 
-1. **Sample a scenario** (`src/magiali/sampler.py`): the facts of one of the 11 situations, with extra weight on legal boundary values (day 14 vs 15, delay of 2h vs 2h10m), verdict-balanced per situation. In about a third of the cases one decisive fact is deleted on purpose, so the label is *missing info* and the deleted fact is the gold `missing_facts`.
+1. **Sample a scenario** (`src/magiali/sampler.py`): the facts of one of the 12 situations, with extra weight on legal boundary values (day 14 vs 15, delay of 2h vs 2h10m), verdict-balanced per situation. In about a quarter of these cases one decisive fact is deleted on purpose, so the label is *missing info* and the deleted fact is the gold `missing_facts`.
 2. **Compute the gold label** with the rule engine (`src/magiali/rules.py`, table in `docs/rules.md`). The LLM never decides the label.
-3. **Write the story** with an LLM (`prompts/story_writer.txt`) from the facts plus a persona (age, channel, tone, noise, length).
-4. **Quality control** (`src/magiali/qc.py`): length, label-leakage filter (legal terms, verdict words), near-duplicates, and an optional LLM judge that checks every fact is present and no deleted fact leaked.
-5. **Split** (`src/magiali/split.py`): stories from the same fact set never cross train/val/test; contrast-set fact sets are removed from train.
+3. **Write the story** with an LLM (`prompts/story_system.txt` for the fixed rules, `prompts/story_user.txt` for each story) from the facts plus a persona (age, channel, tone, noise, length).
+4. **Quality control** (`src/magiali/qc.py`): length, label-leakage filter (legal terms, verdict words), near-duplicates, and an LLM judge (`prompts/fact_judge.txt`) that checks every fact is present and no deleted fact leaked.
+5. **Split** (`src/magiali/split.py`): for situations with a verdict, stories from the same fact set never cross train/val/test. Referral and out-of-scope classes have few fact sets and a constant verdict, so they are split story by story. Contrast-set fact sets are removed from train.
 6. **Contrast set**: pairs that differ in one fact and flip the verdict (Gardner et al., 2020).
 
 ## Output schema
@@ -57,23 +78,22 @@ Training data is generated synthetically, label-first: rule table → sampled sc
 ```bash
 pip install -r requirements.txt
 cp .env.example .env          # add GEMINI_API_KEY or OPENROUTER_API_KEY (never commit it)
-python -m magiali.cost --in-price 0.10 --out-price 0.40   # estimate cost first (USD per 1M tokens)
-python -m magiali.llm         # remaining OpenRouter credits
-python -m pytest -q           # rule-engine unit tests
-LIMIT=60 ./run_pipeline.sh    # small batch first, read the stories, then run without LIMIT
+python -m pytest -q           # unit tests
+LIMIT=60 ./run_pipeline.sh    # small batch first, read the stories
+JUDGE=gemini ./run_pipeline.sh   # full run; Gemini spending stops at MAGIALI_BUDGET (USD, default 19)
 ```
 
 ## Repository structure
 
 ```
-slides/        proposal (week 5) and interim (week 9) decks, PPTX + PDF
+slides/        week-5 proposal deck, PPTX + PDF
 src/magiali/   schema, rules, sampler, render, generate, llm, qc, split, eda, evaluate, baselines
 prompts/       story writer, fact judge, zero-shot classifier prompts
 docs/rules.md  rule table with sections and verification status
 data/          raw (scenarios, stories) and processed (train/val/test/contrast)
 results/       metrics JSON, predictions, QC and EDA reports
 visuals/       EDA and result figures
-tests/         rule-engine boundary tests
+tests/         rules, sampler, split, leakage and budget tests
 ```
 
 **Disclaimer:** an academic project, not legal advice.
