@@ -39,7 +39,7 @@ Training data is generated synthetically, label-first: rule table → sampled sc
 | test | 522 | final evaluation |
 | contrast | 196 (98 pairs) | pairs that differ in one fact and flip the verdict |
 
-The stories are synthetic, written by Gemini 3.8 Flash and checked by automatic filters and an LLM judge. A manual read of 200 random stories found no wrong label and a few awkward sentences. 6 of 4,476 stories were removed. To browse them, download and open `results/all_stories.html` (Hebrew).
+The stories are synthetic, written by Gemini 3.8 Flash and checked by automatic filters and an LLM judge. Claude (an AI model) read 200 random stories against their labels and found no wrong label and a few awkward sentences. 6 of 4,476 stories were removed. To browse them, download and open `results/all_stories.html` (Hebrew).
 
 ### Baselines (test set)
 
