@@ -34,14 +34,16 @@ Training data is generated synthetically, label-first: rule table → sampled sc
 
 | Part | Stories | Use |
 |---|---|---|
-| train | 3,201 | training |
-| val | 551 | tuning |
-| test | 522 | final evaluation |
+| train | 3,059 | training |
+| val | 550 | tuning |
+| test | 518 | final evaluation |
 | contrast | 196 (98 pairs) | pairs that differ in one fact and flip the verdict |
 
 The stories are synthetic, written by Gemini 3.8 Flash and checked by automatic filters and an LLM judge. Claude (an AI model) read 200 random stories against their labels and found no wrong label and a few awkward sentences. 6 of 4,476 stories were removed. To browse them, download and open `results/all_stories.html` (Hebrew).
 
-### Baselines (test set)
+### Baselines (test set, week 9)
+
+Measured on the week-9 split, before the fact-level split of Dec 21. They are not language models and will be replaced by a language-model baseline.
 
 | Model | Situation accuracy | Verdict macro-F1 | End-to-end accuracy | Contrast pairs fully correct |
 |---|---|---|---|---|
@@ -57,7 +59,7 @@ Situations are easy to tell apart by their vocabulary. The contrast pairs show t
 2. **Compute the gold label** with the rule engine (`src/magiali/rules.py`, table in `docs/rules.md`). The LLM never decides the label.
 3. **Write the story** with an LLM (`prompts/story_system.txt` for the fixed rules, `prompts/story_user.txt` for each story) from the facts plus a persona (age, channel, tone, noise, length).
 4. **Quality control** (`src/magiali/qc.py`): length, label-leakage filter (legal terms, verdict words), near-duplicates, and an LLM judge (`prompts/fact_judge.txt`) that checks every fact is present and no deleted fact leaked.
-5. **Split** (`src/magiali/split.py`): for situations with a verdict, stories with the same facts and the same product never cross train/val/test. The same facts with a different product can: 264 of the 437 test stories with a verdict (60%) share their facts with a training story. TF-IDF gets 89% of those verdicts right, and 58% on the 173 with new facts. Referral and out-of-scope classes have few fact sets and a constant verdict, so they are split story by story. The same holds for the contrast set, where 67 of 196 stories share their facts with a training story.
+5. **Split** (`src/magiali/split.py`): for situations with a verdict, all stories written from the same facts stay on one side of train/val/test, whatever the product or persona, so a test story is a case the model has not seen. Exception: 12 situation-verdict cells have fewer than 10 possible fact sets (for example three yes/no facts), so every fact set must also appear in training; there, stories with the same facts and the same product stay together. As a result, 126 of the 433 test stories with a verdict share their facts with a training story, all from those small cells (before Dec 21: 264 of 437). Referral and out-of-scope classes have a constant verdict and are split story by story. Training stories that share facts with the contrast set are removed (6 of 196 contrast stories still share facts, all in small cells).
 6. **Contrast set**: pairs that differ in one fact and flip the verdict (Gardner et al., 2020).
 
 ## Output schema
