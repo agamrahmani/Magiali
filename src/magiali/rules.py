@@ -240,10 +240,10 @@ def r_shelf(f):
     miss = [k for k, v in (("shelf_price", s), ("register_price", r)) if v is None]
     if miss:
         return _d("MISSING_INFO", "PRICE-17BD", missing=miss)
-    if r > s:
+    if r > s:  # charging above the binding price is itself forbidden (17ב(ד), 22ג(א)(38))
         if f.get("business_response") == "refused":
             return _d("BUSINESS_VIOLATED", "PRICE-17BD", "משלמים את המחיר שעל המוצר; לבקש מנהל ולתעד")
-        return _d("ENTITLED", "PRICE-17BD", "מגיע לשלם את המחיר הנמוך שעל המוצר")
+        return _d("BUSINESS_VIOLATED", "PRICE-17BD", "אסור לחייב מעל המחיר שעל המוצר; לבקש בקופה או מהמנהל את ההפרש")
     return _d("NOT_ENTITLED", "PRICE-17BD", "המחיר בקופה לא גבוה מהמחיר על המוצר")
 
 

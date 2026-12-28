@@ -84,7 +84,7 @@ def test_technician_18a():
 
 def test_shelf_register():
     s = lambda a, b, r="not_asked_yet": decide("SHELF_VS_REGISTER", dict(shelf_price=a, register_price=b, business_response=r)).verdict
-    assert s(20.9, 28.9) == E
+    assert s(20.9, 28.9) == V  # already charged above the binding price
     assert s(20.9, 28.9, "refused") == V
     assert s(20.9, 20.9) == N
     assert s(None, 28.9) == M
