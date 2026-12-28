@@ -83,22 +83,22 @@ def run(rows, judge=None, dup_thr=0.75, judge_model=None):
 JUDGE_REASONS = ["contradicts", "time_wrong", "forbidden_revealed", "extra", "bad_hebrew"]
 
 
-def judge_prompt(r):
+def judge_prompt(r, extra=""):
     tpl = (ROOT / "prompts" / "fact_judge.txt").read_text(encoding="utf-8")
     bullets = lambda xs: "\n".join(f"- {x}" for x in xs) or "(אין)"
     scope = ("" if r["issue_type"] in DEEP_CLASSES else
              "ההודעה הזו משמשת רק לזיהוי הנושא, ואין לה תשובה משפטית. תגובה של העסק, סכומים וזמנים שנוספו מותרים. "
              "extra=true רק אם הבעיה המרכזית בהודעה כבר אינה הנושא שברשימה.")
-    return tpl.format(scope=scope, story=r["story"], facts="\n".join(f"{i}. {x}" for i, x in enumerate(render(r), 1)),
+    return tpl.format(scope=(scope + " " + extra).strip(), story=r["story"], facts="\n".join(f"{i}. {x}" for i, x in enumerate(render(r), 1)),
                       times=bullets(time_checks(r)), forbidden=bullets(forbidden(r)))
 
 
-def judge_one(llm, r):
+def judge_one(llm, r, extra=""):
     """Returns (reasons, explanation); an empty list of reasons means the story passed."""
     from .llm import parse_json
     for attempt in range(3):  # 503 overload or broken JSON: retry
         try:
-            j = parse_json(llm(judge_prompt(r), json_mode=True))
+            j = parse_json(llm(judge_prompt(r, extra), json_mode=True))
             break
         except Exception:
             if attempt == 2:
