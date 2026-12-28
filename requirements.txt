@@ -3,3 +3,4 @@ pandas>=2.0
 matplotlib>=3.8
 pytest>=8.0
 certifi
+gradio>=5.0
