@@ -1,21 +1,25 @@
 {
-  "input": 40,
-  "kept": 37,
+  "input": 1470,
+  "kept": 1392,
   "removed": {
-    "numbers_changed": 2,
-    "judge_missing_fact": 1
+    "numbers_changed": 42,
+    "leakage": 7,
+    "foreign_script": 2,
+    "judge_missing_fact": 10,
+    "judge_bad_hebrew": 16,
+    "judge_contradicts": 1
   },
   "by_split": {
-    "train": 14,
-    "test": 8,
-    "val": 15
+    "train": 971,
+    "test": 279,
+    "val": 142
   },
   "by_style": {
-    "short": 7,
-    "chat": 10,
-    "voice": 5,
-    "short_typos": 10,
-    "typos": 5
+    "short": 326,
+    "chat": 319,
+    "voice": 124,
+    "short_typos": 399,
+    "typos": 224
   },
   "judge": "gemini"
 }
