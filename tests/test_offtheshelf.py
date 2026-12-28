@@ -6,15 +6,16 @@ import pytest
 
 from magiali import offtheshelf as o
 from magiali.llm import BudgetExceeded
+from magiali.rules import RULES
 from magiali.schema import DEEP_CLASSES
 
 TRAIN = o.read_jsonl(o.ROOT / "data/processed/train.jsonl")
 
 
-def test_prompts_differ_only_in_the_added_part():
-    zero, few, rules = (o.system_prompt(m, TRAIN) for m in o.MODES)
-    assert few.startswith(zero.rstrip()) and rules.startswith(zero.rstrip())
-    assert "דוגמאות:" in few and "דוגמאות:" not in rules and "החוקים:" in rules and "החוקים:" not in few
+def test_prompts_differ_only_in_the_examples_and_never_contain_the_rules():
+    zero, few = (o.system_prompt(m, TRAIN) for m in ("zero", "few"))
+    assert few.startswith(zero.rstrip()) and "דוגמאות:" in few and "דוגמאות:" not in zero
+    assert not any(title in p for title, _, _ in RULES.values() for p in (zero, few))
 
 
 def test_examples_come_from_train_and_cover_the_situations():

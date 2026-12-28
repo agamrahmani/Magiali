@@ -10,4 +10,4 @@ verdict: בדיוק אחד מאלה:
 - NOT_ENTITLED: אין לצרכן זכות, או שהעסק פעל כחוק.
 - MISSING_INFO: חסר בפנייה פרט שבלעדיו אי אפשר להכריע.
 - REFER: כאשר issue_type אינו אחד מ-12 המצבים הראשונים.
-{rules}{examples}
+{examples}

@@ -1,9 +1,12 @@
 """Off-the-shelf comparison: a commercial LLM with no training, through OpenRouter.
 
-Three ways, same model, same stories, same measuring script:
+Two ways, same model, same stories, same measuring script:
   zero   task description only
   few    + solved examples from train (one per deep situation, two referrals)
-  rules  + the rule table of rules.py, no examples
+
+The model is never given the rule table: a consumer who asks a chatbot does not
+know the law and would not paste it, so the comparison is with what the model
+knows by itself.
 
   python -m magiali.offtheshelf --split val --limit 20      # pilot: real cost and format
   python -m magiali.offtheshelf --split test                # test + contrast + human-style variants
@@ -27,12 +30,11 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from .llm import BudgetExceeded, _load_dotenv, _post, parse_json
-from .rules import RULES
 from .schema import ALL_CLASSES, DEEP_CLASSES, VERDICTS
 
 ROOT = Path(__file__).resolve().parents[2]
 MODEL = "openai/gpt-6-luna"
-MODES = ("zero", "few", "rules")
+MODES = ("zero", "few")
 BUDGET = float(os.environ.get("MAGIALI_OTS_BUDGET", 3))
 MARGIN = 0.05  # calls already in flight
 LEDGER = Path("results/offtheshelf_spend.json")
@@ -62,11 +64,6 @@ def pick_examples(train, seed=5):
     return out
 
 
-def rule_text():
-    lines = [f"- {title}" for rid, (title, _, _) in RULES.items() if rid != "REFER"]
-    return "\nהחוקים:\n" + "\n".join(lines) + "\n"
-
-
 def system_prompt(mode, train):
     classes = "\n".join(f"- {k}: {v}" for k, v in ALL_CLASSES.items())
     examples = ""
@@ -75,7 +72,7 @@ def system_prompt(mode, train):
             f"פנייה: {r['story'].strip()}\nתשובה: "
             + json.dumps({"issue_type": r["issue_type"], "verdict": r["label"]["verdict"]}) + "\n" for r in pick_examples(train))
     tpl = (ROOT / "prompts" / "offtheshelf_system.txt").read_text(encoding="utf-8")
-    return tpl.format(classes=classes, rules=rule_text() if mode == "rules" else "", examples=examples)
+    return tpl.format(classes=classes, examples=examples)
 
 
 # ---------------------------------------------------------------- spending
