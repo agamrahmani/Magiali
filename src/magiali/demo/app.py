@@ -2,9 +2,8 @@
 
   python -m magiali.demo.app                       # off-the-shelf model, key from .env (default gemini)
   python -m magiali.demo.app --backend replay      # offline backup, recorded answers only
+  python -m magiali.demo.app --backend trained --router models/router__s1 --extractor models/extractor_shared__s1
   python -m magiali.demo.app --share               # public link (e.g. when running in Colab/Kaggle)
-
-To plug the trained models: build `Trained(router, extractor)` (backends.py) and call `build(backend)`.
 """
 from __future__ import annotations
 
@@ -13,7 +12,7 @@ import argparse
 import gradio as gr
 
 from . import texts
-from .backends import PromptedLLM, Replay
+from .backends import PromptedLLM, Replay, Trained
 from .dialog import Session
 from .record import example_messages
 
@@ -98,13 +97,20 @@ def build(backend, examples=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--backend", default="llm", choices=["llm", "replay"])
+    ap.add_argument("--backend", default="llm", choices=["llm", "replay", "trained"])
+    ap.add_argument("--router", default="models/router__s1")
+    ap.add_argument("--extractor", default="models/extractor_shared__s1")
     ap.add_argument("--provider", default="gemini")
     ap.add_argument("--model")
     ap.add_argument("--share", action="store_true")
     ap.add_argument("--port", type=int, default=7860)
     a = ap.parse_args()
-    backend = Replay() if a.backend == "replay" else PromptedLLM(a.provider, a.model)
+    if a.backend == "replay":
+        backend = Replay()
+    elif a.backend == "trained":
+        backend = Trained.from_folders(a.router, a.extractor)
+    else:
+        backend = PromptedLLM(a.provider, a.model)
     build(backend).launch(share=a.share, server_port=a.port, css=CSS, theme=gr.themes.Soft(primary_hue="rose"))
 
 

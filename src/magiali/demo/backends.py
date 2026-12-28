@@ -145,20 +145,29 @@ class Trained:
     router(text) -> (issue_type, confidence)          e.g. DictaBERT, softmax max as confidence
     extractor(text, issue_type) -> dict of facts       e.g. DictaLM 3.0 1.7B + LoRA, JSON output
 
-    `text` is the conversation as one string (render_transcript), so a trained extractor sees
-    the bot's last question and the user's short answer. Load the models in a notebook or a
-    local script and pass the two functions here; nothing in the dialog changes.
+    The extractor was trained on single stories, so by default it gets the user's messages
+    joined as one story (story_only=True); short replies to the bot's questions are read by the
+    dialog itself and merged turn by turn. With story_only=False it gets the rendered transcript.
     """
 
-    def __init__(self, router, extractor, name="trained"):
-        self.router, self.extractor, self.name = router, extractor, name
+    def __init__(self, router, extractor, name="trained", story_only=True):
+        self.router, self.extractor, self.name, self.story_only = router, extractor, name, story_only
+
+    @classmethod
+    def from_folders(cls, router_path, extractor_path):
+        """Load the models saved by the training notebooks (magiali.train.infer, transformers + peft)."""
+        from ..train.infer import LM, Router
+        router, lm = Router(router_path), LM(extractor_path)
+        name = f"trained: {os.path.basename(router_path.rstrip('/'))} + {os.path.basename(extractor_path.rstrip('/'))}"
+        return cls(router, lm.facts, name=name)
 
     def understand(self, transcript, topic=None):
         conf = 1.0
         if topic is None:
             topic, conf = self.router(user_text(transcript))
             topic = topic if topic in ALL_CLASSES else None
-        facts = clean_facts(topic, self.extractor(render_transcript(transcript), topic)) if topic in FACTS else {}
+        text = user_text(transcript) if self.story_only else render_transcript(transcript)
+        facts = clean_facts(topic, self.extractor(text, topic)) if topic in FACTS else {}
         return Understanding(topic, facts, conf)
 
 
