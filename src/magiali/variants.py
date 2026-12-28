@@ -52,7 +52,7 @@ TRAIN_MIX = {"short": 0.3, "short_typos": 0.25, "typos": 0.2, "chat": 0.15, "voi
 TEST_STYLES = ("short_typos", "chat")
 TRAIN_FRACTION = 1 / 3
 VAL_N, TEST_N = 150, 150
-SLIP_RATE = 0.04  # keyboard slips per word, on top of the writer's spelling mistakes
+SLIP_RATE = 0.03  # keyboard slips per word, on top of the writer's spelling mistakes
 
 # ------------------------------------------------------------------ keyboard slips
 # Israeli keyboard (SI-1452), by key position; None = a key that is not a Hebrew letter
@@ -103,7 +103,7 @@ def keyboard_noise(text, rng, rate=SLIP_RATE):
 
 
 def numbers(text):
-    return set(re.findall(r"\d+(?:[.,]\d+)?", text))
+    return set(re.findall(r"\d+(?:\.\d+)?", re.sub(r"(?<=\d),(?=\d{3})", "", text)))  # 5,600 = 5600
 
 
 def numbers_changed(v, text):

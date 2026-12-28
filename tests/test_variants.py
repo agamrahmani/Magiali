@@ -58,3 +58,8 @@ def test_consistency_per_style():
     preds = {"a": "X", "a-Vchat": "X", "b": "Y", "b-Vchat": "Z", "a-Vshort_typos": "X"}
     c = consistency(preds)
     assert c["chat"] == 0.5 and c["short_typos"] == 1.0
+
+
+def test_thousands_separator_is_the_same_number():
+    from magiali.variants import numbers
+    assert numbers("צמיד ב-5,600 ש\"ח") == numbers("צמיד ב 5600 שח") == {"5600"}
