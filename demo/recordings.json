@@ -1,0 +1,81 @@
+{
+ "הזמנתי באתר נעליים ב 730 שח ורוצה לבטל עוד לא פניתי עליהם אפשר עוד לאחזיר ולקבל תכסף חזרה": {
+  "topic": "DISTANCE_CANCEL",
+  "facts": {
+   "product_exception": "none",
+   "days_since_receipt": null,
+   "days_since_details_doc": null,
+   "price": 730,
+   "protected_consumer": false,
+   "had_phone_conversation": null,
+   "business_response": "not_asked_yet",
+   "fee_amount": null,
+   "refund_days_waited": null,
+   "plan_in_days": null
+  },
+  "confidence": 1.0
+ },
+ "תגידו קניתי פלאפל ב 25 שח והוצאתי כרטיס אשראי והם סירבוו לקחת אותו מותר להם בכלל לסרב ככה לאשראי שלי": {
+  "topic": "CARD_MINIMUM",
+  "facts": {
+   "accepts_cards": null,
+   "minimum_amount": null,
+   "purchase_amount": 25
+  },
+  "confidence": 1.0
+ },
+ "על המדף של הגבינה היה רשןם 9 9 ש ח ובקופה חיבו אותי 17 9 ש ח עוד לאפניתי אליהם איזה מחיר קוובע": {
+  "topic": "SHELF_VS_REGISTER",
+  "facts": {
+   "shelf_price": 9.9,
+   "register_price": 17.9,
+   "business_response": "not_asked_yet"
+  },
+  "confidence": 1.0
+ },
+ "הזמנתי שעון יד באינטרנט והו היגיע שרוט אז ביטלתי ולקחו דמי בוטול 30 ש ח מותר להם לקחת סכום כזה": {
+  "topic": "DEFECT_CANCEL",
+  "facts": {
+   "issue": "defect",
+   "business_response": "charged_fee",
+   "fee_amount": 30
+  },
+  "confidence": 1.0
+ },
+ "תיאמתי עים טכנאי מזגנים לבית ב 17 00 והגיעה רק ב 17 30 עודלא פניתי לעסק מגיע לי פיצוי עלזה": {
+  "topic": "TECHNICIAN_LATE",
+  "facts": {
+   "delay_minutes": 30,
+   "visit_outside_legal_hours": false,
+   "cancelled_late_by_business": false,
+   "business_response": "not_asked_yet"
+  },
+  "confidence": 1.0
+ },
+ "הזמנתי מקרר עים משלוח עד הבית נקבה תאריך והוא עוד לא היגיע ביטלתי ולקחו דמי ביטול מותר להם בכלל": {
+  "topic": "DELIVERY_DELAY",
+  "facts": {
+   "delivery_kind": "late_date",
+   "days_late": null,
+   "wait_minutes": null,
+   "business_response": "charged_fee",
+   "refund_days_waited": null
+  },
+  "confidence": 1.0
+ },
+ "נשארה לי יתרה בגיפט קארד ולא נותנים לי להשתמש בה מה עוסים עם זה": {
+  "topic": "REF_GIFT_CARD",
+  "facts": {},
+  "confidence": 1.0
+ },
+ "ביקשתי הלואה מהבנק והם סירבו ליי מה עוסים עכשיו": {
+  "topic": "OUT_OF_DOMAIN",
+  "facts": {},
+  "confidence": 1.0
+ },
+ "איך מיתכוננים למיבחן בסטטיסטיקה מאיפה ביכלל מתחילים": {
+  "topic": "OFF_TOPIC",
+  "facts": {},
+  "confidence": 1.0
+ }
+}
