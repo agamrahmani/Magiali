@@ -65,7 +65,9 @@ def load_base(name=BASE, dtype="auto"):
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
     if dtype == "auto":
-        dtype = "bf16" if torch.cuda.is_available() and torch.cuda.is_bf16_supported() else ("fp16" if torch.cuda.is_available() else "fp32")
+        # bf16 only on GPUs that do it in hardware (Ampere+). A T4 reports bf16 as "supported" but emulates it, very slowly.
+        native_bf16 = torch.cuda.is_available() and torch.cuda.get_device_capability(0)[0] >= 8
+        dtype = "bf16" if native_bf16 else ("fp16" if torch.cuda.is_available() else "fp32")
     td = {"bf16": torch.bfloat16, "fp16": torch.float16, "fp32": torch.float32}[dtype]
     tok = AutoTokenizer.from_pretrained(name)
     if tok.pad_token is None:
