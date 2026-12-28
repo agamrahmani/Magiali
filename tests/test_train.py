@@ -60,9 +60,6 @@ def test_examples_deep_only_for_stage_two():
 
 
 # ---------------------------------------------------------------- tiny end-to-end run
-torch = pytest.importorskip("torch")
-pytest.importorskip("peft")
-transformers = pytest.importorskip("transformers")
 
 
 def _tiny_models(tmp, rows):
@@ -89,6 +86,8 @@ def _tiny_models(tmp, rows):
 
 
 def test_tiny_end_to_end(tmp_path):
+    for lib in ("torch", "transformers", "peft", "tokenizers"):  # the training libraries (requirements-train.txt)
+        pytest.importorskip(lib)
     data = tmp_path / "data"
     data.mkdir()
     import random
@@ -134,3 +133,13 @@ def test_tiny_end_to_end(tmp_path):
     assert set(lm.facts("קניתי באתר", "DISTANCE_CANCEL")) == set(FACTS["DISTANCE_CANCEL"])
     lm = LM(tmp_path / "models" / "decider_topic__s1", base=str(tmp_path / "lm"))
     assert "verdict" in lm.verdict("קניתי באתר", "CARD_MINIMUM")
+
+
+def test_pick_settings(tmp_path):
+    from magiali.train.lm import pick_settings, run_name
+    for (lr, rk), f1 in {(2e-4, 16): 0.80, (1e-4, 16): 0.82, (4e-4, 16): 0.70, (2e-4, 8): 0.82}.items():
+        n = run_name("extractor_shared", 1, lr=lr, rank=rk, train_frac=0.5)
+        (tmp_path / f"{n}.json").write_text(json.dumps({"verdict_macro_f1": f1}))
+    best = pick_settings(tmp_path)
+    assert (best["lr"], best["rank"]) in {(1e-4, 16), (2e-4, 8)} and len(best["runs"]) == 4
+    assert pick_settings(tmp_path / "none")["lr"] == 2e-4

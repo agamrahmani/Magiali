@@ -25,6 +25,7 @@ import argparse
 import json
 import math
 import random
+import re
 import time
 from pathlib import Path
 
@@ -46,8 +47,8 @@ DEFAULTS = {"lr": 2e-4, "rank": 16, "epochs": 2, "batch": 8, "micro_batch": 4, "
 MAX_NEW = {"one_model": 80, "decider": 60, "extractor": 160}
 
 
-def run_name(system, seed, with_variants=True, lr=None, rank=None, shots=0):
-    n = system
+def run_name(system, seed, with_variants=True, lr=None, rank=None, shots=0, train_frac=1.0):
+    n = ("tune_" if train_frac < 1 else "") + system
     if system.startswith("untrained"):
         n += f"_{shots}shot"
     if not with_variants:
@@ -299,16 +300,19 @@ def few_shots(kind, train, k, seed):
 
 # ---------------------------------------------------------------- one run
 def run(system, seed=1, router_prefix="results/router/router__s1", with_variants=True, out="results",
-        base=BASE, dtype="auto", val_only=False, shots=0, save=True, batch_gen=24, limit=None, **hp):
+        base=BASE, dtype="auto", val_only=False, shots=0, save=True, batch_gen=24, limit=None,
+        train_frac=1.0, **hp):
     import torch
     cfg = {**DEFAULTS, **{k: v for k, v in hp.items() if v is not None}}
     kind, mode = SYSTEMS[system]
-    name = run_name(system, seed, with_variants, cfg["lr"], cfg["rank"], shots)
+    name = run_name(system, seed, with_variants, cfg["lr"], cfg["rank"], shots, train_frac)
     out = Path(out)
     set_seed(seed)
     model, tok, dtype = load_base(base, dtype)
     tr = train_rows(with_variants)
     sets = eval_sets()
+    if train_frac < 1:  # tuning runs: a fixed part of train, the same part for every setting
+        tr = random.Random(0).sample(tr, int(train_frac * len(tr)))
     if limit:  # quick check of the whole path, not a real run
         rng = random.Random(seed)
         tr = rng.sample(tr, min(limit, len(tr)))
@@ -368,6 +372,22 @@ def run(system, seed=1, router_prefix="results/router/router__s1", with_variants
     return name
 
 
+def pick_settings(metrics_val="results/metrics_val", system="extractor_shared", key="verdict_macro_f1"):
+    """The tuning run with the best val score -> {"lr", "rank", "val": score, "runs": {...}}. Ties keep the default."""
+    runs = {}
+    for p in sorted(Path(metrics_val).glob(f"tune_{system}*.json")):
+        m = json.loads(p.read_text())
+        name = p.stem.split("__")[0]
+        lr = re.search(r"_lr([0-9.e-]+)", name)
+        rk = re.search(r"_r(\d+)", name)
+        runs[p.stem] = {"lr": float(lr.group(1)) if lr else DEFAULTS["lr"], "rank": int(rk.group(1)) if rk else DEFAULTS["rank"],
+                        key: m[key]}
+    if not runs:
+        return {"lr": DEFAULTS["lr"], "rank": DEFAULTS["rank"], "runs": {}, "note": "no tuning runs found: defaults"}
+    best = max(runs.values(), key=lambda r: (round(r[key], 4), r["lr"] == DEFAULTS["lr"] and r["rank"] == DEFAULTS["rank"]))
+    return {"lr": best["lr"], "rank": best["rank"], "chosen_by": f"val {key}", "runs": runs}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("system", choices=list(SYSTEMS))
@@ -385,10 +405,11 @@ def main():
     ap.add_argument("--max-len", type=int, dest="max_len")
     ap.add_argument("--batch-gen", type=int, default=24)
     ap.add_argument("--no-save", action="store_true")
+    ap.add_argument("--train-frac", type=float, default=1.0, help="tuning: train on this part of train")
     ap.add_argument("--limit", type=int, help="quick check: train on N stories, predict N/2")
     a = ap.parse_args()
     run(a.system, a.seed, a.router, not a.no_variants, a.out, a.base, a.dtype, a.val_only, a.shots, not a.no_save,
-        a.batch_gen, a.limit, lr=a.lr, rank=a.rank, epochs=a.epochs, max_len=a.max_len)
+        a.batch_gen, a.limit, a.train_frac, lr=a.lr, rank=a.rank, epochs=a.epochs, max_len=a.max_len)
 
 
 if __name__ == "__main__":
