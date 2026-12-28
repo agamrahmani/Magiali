@@ -143,3 +143,7 @@ def test_pick_settings(tmp_path):
     best = pick_settings(tmp_path)
     assert (best["lr"], best["rank"]) in {(1e-4, 16), (2e-4, 8)} and len(best["runs"]) == 4
     assert pick_settings(tmp_path / "none")["lr"] == 2e-4
+
+
+def test_missing_facts_string_is_not_split():
+    assert D.parse("decider", '{"verdict": "ENTITLED", "missing_facts": "לא צוין"}')["missing_facts"] == []

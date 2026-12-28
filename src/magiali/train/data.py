@@ -169,8 +169,9 @@ def parse(kind: str, text: str, issue: str | None = None) -> dict:
             out["issue_type"] = "INVALID"
         return out
     v = obj.get("verdict")
-    out = {"verdict": v if v in VERDICTS or v == REFER else "INVALID",
-           "missing_facts": [m for m in (obj.get("missing_facts") or []) if isinstance(m, str)], "parse_ok": True}
+    mf = obj.get("missing_facts")
+    mf = [m for m in mf if isinstance(m, str)] if isinstance(mf, list) else []
+    out = {"verdict": v if v in VERDICTS or v == REFER else "INVALID", "missing_facts": mf, "parse_ok": True}
     if kind == "one_model":
         it = obj.get("issue_type")
         out["issue_type"] = it if it in ALL_CLASSES else "INVALID"

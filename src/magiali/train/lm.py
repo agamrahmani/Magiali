@@ -91,7 +91,26 @@ def chat(tok, user, shots=()):
 
 
 def end_text(tok):
+    """What the chat template writes after an assistant answer (e.g. "<|im_end|>\n"), so the model learns to stop.
+    tok.eos_token alone can be another token (<|endoftext|>) that the chat never uses."""
+    mark = "XQXQX"
+    try:
+        full = tok.apply_chat_template([{"role": "user", "content": "a"}, {"role": "assistant", "content": mark}], tokenize=False)
+        tail = full.split(mark, 1)[1]
+        if tail.strip():
+            return tail
+    except Exception:
+        pass
     return tok.eos_token or ""
+
+
+def stop_ids(tok):
+    """Token ids that end an answer: the tokenizer's eos and the chat's end-of-turn token."""
+    ids = {tok.eos_token_id}
+    first = tok(end_text(tok).strip(), add_special_tokens=False)["input_ids"]
+    if len(first) == 1:
+        ids.add(first[0])
+    return [i for i in ids if i is not None]
 
 
 def encode(tok, ex, max_len):
@@ -210,7 +229,7 @@ def generate(model, tok, texts, max_new, batch=24):
             idx = order[s:s + batch]
             enc = tok([texts[i] for i in idx], return_tensors="pt", padding=True, add_special_tokens=False).to(model.device)
             gen = model.generate(**enc, max_new_tokens=max_new, do_sample=False, pad_token_id=tok.pad_token_id,
-                                 eos_token_id=tok.eos_token_id)
+                                 eos_token_id=stop_ids(tok))
             for j, i in enumerate(idx):
                 out[i] = tok.decode(gen[j, enc["input_ids"].shape[1]:], skip_special_tokens=True)
     tok.padding_side = "right"
