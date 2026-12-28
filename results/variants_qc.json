@@ -1,0 +1,21 @@
+{
+  "input": 40,
+  "kept": 37,
+  "removed": {
+    "numbers_changed": 2,
+    "judge_missing_fact": 1
+  },
+  "by_split": {
+    "train": 14,
+    "test": 8,
+    "val": 15
+  },
+  "by_style": {
+    "short": 7,
+    "chat": 10,
+    "voice": 5,
+    "short_typos": 10,
+    "typos": 5
+  },
+  "judge": "gemini"
+}
