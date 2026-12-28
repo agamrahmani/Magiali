@@ -1,0 +1,5 @@
+# Training (Kaggle / Colab GPU). The notebook installs these itself.
+torch>=2.3
+transformers>=4.51
+peft>=0.13
+accelerate
