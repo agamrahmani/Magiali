@@ -1,0 +1,159 @@
+{
+  "n": 518,
+  "n_deep": 433,
+  "issue_acc": 0.9227799227799228,
+  "issue_macro_f1": 0.9308005179404775,
+  "verdict_acc": 0.7736720554272517,
+  "verdict_macro_f1": 0.7817792606157934,
+  "verdict_macro_f1_ci95": [
+    0.7380511759039615,
+    0.8190016384085216
+  ],
+  "violated_f1": 0.7769230769230769,
+  "per_verdict_f1": {
+    "BUSINESS_VIOLATED": 0.7769230769230769,
+    "ENTITLED": 0.7763157894736842,
+    "NOT_ENTITLED": 0.8356807511737089,
+    "MISSING_INFO": 0.7381974248927039
+  },
+  "end_to_end_acc": 0.7644787644787645,
+  "verdict_confusion": [
+    [
+      101,
+      4,
+      11,
+      16
+    ],
+    [
+      10,
+      59,
+      10,
+      6
+    ],
+    [
+      1,
+      1,
+      89,
+      8
+    ],
+    [
+      16,
+      3,
+      4,
+      86
+    ]
+  ],
+  "invalid_outputs": 0,
+  "per_issue": {
+    "DISTANCE_CANCEL": {
+      "n": 36,
+      "issue_acc": 1.0,
+      "verdict_acc": 0.7777777777777778,
+      "end_to_end_acc": 0.7777777777777778
+    },
+    "DEFECT_CANCEL": {
+      "n": 37,
+      "issue_acc": 1.0,
+      "verdict_acc": 1.0,
+      "end_to_end_acc": 1.0
+    },
+    "STORE_CANCEL": {
+      "n": 36,
+      "issue_acc": 1.0,
+      "verdict_acc": 0.8333333333333334,
+      "end_to_end_acc": 0.8333333333333334
+    },
+    "CREDIT_VOUCHER": {
+      "n": 35,
+      "issue_acc": 1.0,
+      "verdict_acc": 0.8285714285714286,
+      "end_to_end_acc": 0.8285714285714286
+    },
+    "PRICE_DISPLAY": {
+      "n": 38,
+      "issue_acc": 0.8947368421052632,
+      "verdict_acc": 0.8947368421052632,
+      "end_to_end_acc": 0.8947368421052632
+    },
+    "SHELF_VS_REGISTER": {
+      "n": 36,
+      "issue_acc": 1.0,
+      "verdict_acc": 0.6111111111111112,
+      "end_to_end_acc": 0.6111111111111112
+    },
+    "CARD_MINIMUM": {
+      "n": 36,
+      "issue_acc": 1.0,
+      "verdict_acc": 0.8333333333333334,
+      "end_to_end_acc": 0.8333333333333334
+    },
+    "SUBSCRIPTION_CANCEL": {
+      "n": 36,
+      "issue_acc": 1.0,
+      "verdict_acc": 0.8055555555555556,
+      "end_to_end_acc": 0.8055555555555556
+    },
+    "FIXED_TERM_RENEWAL": {
+      "n": 37,
+      "issue_acc": 0.8918918918918919,
+      "verdict_acc": 0.6216216216216216,
+      "end_to_end_acc": 0.6216216216216216
+    },
+    "TECHNICIAN_LATE": {
+      "n": 34,
+      "issue_acc": 1.0,
+      "verdict_acc": 0.7647058823529411,
+      "end_to_end_acc": 0.7647058823529411
+    },
+    "NO_RETURNS_SIGN": {
+      "n": 36,
+      "issue_acc": 0.16666666666666666,
+      "verdict_acc": 0.6666666666666666,
+      "end_to_end_acc": 0.05555555555555555
+    },
+    "DELIVERY_DELAY": {
+      "n": 36,
+      "issue_acc": 1.0,
+      "verdict_acc": 0.6388888888888888,
+      "end_to_end_acc": 0.6388888888888888
+    }
+  },
+  "unseen_facts": {
+    "n": 307,
+    "verdict_acc": 0.7198697068403909,
+    "verdict_macro_f1": 0.701809495282093,
+    "end_to_end_acc": 0.6482084690553745
+  },
+  "seen_facts": {
+    "n": 126,
+    "verdict_acc": 0.9047619047619048,
+    "verdict_macro_f1": 0.9112578821482931,
+    "end_to_end_acc": 0.9047619047619048
+  },
+  "dangerous": {
+    "overconfident": 24,
+    "entitled_flipped": 11,
+    "rate": 0.06756756756756757
+  },
+  "latency_ms": {
+    "median": 2454.0,
+    "mean": 2844.3166023166023
+  },
+  "contrast_n_pairs": 98,
+  "contrast_item_acc": 0.7704081632653061,
+  "contrast_pair_acc": 0.5612244897959183,
+  "variants": {
+    "chat": {
+      "n": 141,
+      "end_to_end_acc": 0.7730496453900709,
+      "end_to_end_acc_original": 0.7872340425531915,
+      "same_answer": 0.8439716312056738
+    },
+    "short_typos": {
+      "n": 138,
+      "end_to_end_acc": 0.7463768115942029,
+      "end_to_end_acc_original": 0.7753623188405797,
+      "same_answer": 0.8260869565217391
+    }
+  }
+}
