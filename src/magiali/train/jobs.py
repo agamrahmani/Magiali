@@ -34,6 +34,7 @@ def run_parallel(cmds, gpus=None, log_dir="results/logs/console"):
     queue = list(cmds)
     running = {}  # gpu -> (proc, cmd, start, logfile)
     done = []
+    last_note = time.time()
     while queue or running:
         for g in range(gpus):
             if g not in running and queue:
@@ -44,6 +45,12 @@ def run_parallel(cmds, gpus=None, log_dir="results/logs/console"):
                 running[g] = (subprocess.Popen(cmd, shell=True, stdout=f, stderr=subprocess.STDOUT, env=env), cmd, time.time(), lf, f)
                 print(f"[GPU {g}] start: {cmd}", flush=True)
         time.sleep(10)
+        if time.time() - last_note > 300:  # every 5 minutes: the last line of each running job
+            last_note = time.time()
+            for g, (p, cmd, t0, lf, f) in running.items():
+                f.flush()
+                lines = [l for l in lf.read_text(errors="replace").replace("\r", "\n").splitlines() if l.strip()]
+                print(f"[GPU {g}] {(time.time() - t0) / 60:5.1f} min, {_name(cmd)}: {lines[-1][:160] if lines else '...'}", flush=True)
         for g, (p, cmd, t0, lf, f) in list(running.items()):
             if p.poll() is not None:
                 f.close()
