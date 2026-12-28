@@ -1,7 +1,7 @@
 """Boundary cases for the rule engine (the gold-label source)."""
 import pytest
 
-from magiali.rules import decide
+from magiali.rules import days_left, decide
 
 V, E, N, M = "BUSINESS_VIOLATED", "ENTITLED", "NOT_ENTITLED", "MISSING_INFO"
 
@@ -23,6 +23,10 @@ def test_distance_senior_phone_4_months():
     assert dist(days_since_receipt=60, protected_consumer=True, had_phone_conversation=False) == N
     assert dist(days_since_receipt=60, protected_consumer=True, had_phone_conversation=None) == M
     assert dist(days_since_receipt=121, protected_consumer=True, had_phone_conversation=True) == N
+    # 14ג1(ג): the 4 months run from the later of receipt and the details document
+    assert dist(days_since_receipt=130, days_since_details_doc=20, protected_consumer=True, had_phone_conversation=True) == E
+    assert dist(days_since_receipt=130, days_since_details_doc=125, protected_consumer=True, had_phone_conversation=True) == N
+    assert days_left("DISTANCE_CANCEL", dict(days_since_receipt=130, days_since_details_doc=20, protected_consumer=True, had_phone_conversation=True)) == 100
 
 
 @pytest.mark.parametrize("price,fee,exp", [(1000, 50, E), (1000, 51, V), (4000, 100, E), (4000, 150, V), (None, 30, M), (None, 120, V)])
@@ -80,7 +84,7 @@ def test_technician_18a():
 
 def test_shelf_register():
     s = lambda a, b, r="not_asked_yet": decide("SHELF_VS_REGISTER", dict(shelf_price=a, register_price=b, business_response=r)).verdict
-    assert s(20.9, 28.9) == E
+    assert s(20.9, 28.9) == V  # already charged above the binding price
     assert s(20.9, 28.9, "refused") == V
     assert s(20.9, 20.9) == N
     assert s(None, 28.9) == M

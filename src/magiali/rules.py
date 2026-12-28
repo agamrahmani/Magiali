@@ -118,7 +118,9 @@ def r_distance(f):
     doc = f.get("days_since_details_doc")  # None: the details came with the product
     if doc is not None and doc <= 14:
         return _entitled_cancel_outcome(f, "DIST-DOC", refund_limit_days=14)
-    if days <= 120 and f.get("protected_consumer") is True:
+    # 14ג1(ג): 4 months from the later of receipt and the details document
+    since = days if doc is None else min(days, doc)
+    if since <= 120 and f.get("protected_consumer") is True:
         conv = f.get("had_phone_conversation")
         if conv is None:
             return _d("MISSING_INFO", "DIST-4M", missing=["had_phone_conversation"])
@@ -238,10 +240,10 @@ def r_shelf(f):
     miss = [k for k, v in (("shelf_price", s), ("register_price", r)) if v is None]
     if miss:
         return _d("MISSING_INFO", "PRICE-17BD", missing=miss)
-    if r > s:
+    if r > s:  # charging above the binding price is itself forbidden (17ב(ד), 22ג(א)(38))
         if f.get("business_response") == "refused":
             return _d("BUSINESS_VIOLATED", "PRICE-17BD", "משלמים את המחיר שעל המוצר; לבקש מנהל ולתעד")
-        return _d("ENTITLED", "PRICE-17BD", "מגיע לשלם את המחיר הנמוך שעל המוצר")
+        return _d("BUSINESS_VIOLATED", "PRICE-17BD", "אסור לחייב מעל המחיר שעל המוצר; לבקש בקופה או מהמנהל את ההפרש")
     return _d("NOT_ENTITLED", "PRICE-17BD", "המחיר בקופה לא גבוה מהמחיר על המוצר")
 
 
@@ -390,7 +392,8 @@ def days_left(issue_type, f):
         if f.get("days_since_details_doc") is not None:
             ends.append(14 - f["days_since_details_doc"])
         if f.get("protected_consumer") and f.get("had_phone_conversation"):
-            ends.append(120 - days)
+            doc = f.get("days_since_details_doc")
+            ends.append(120 - (days if doc is None else min(days, doc)))
         return max(ends)
     if issue_type in ("STORE_CANCEL", "NO_RETURNS_SIGN") and f.get("days_since_purchase") is not None:
         return (2 if f.get("product_category") in ("clothing_footwear", "jewelry") else 14) - f["days_since_purchase"]
